@@ -17,6 +17,7 @@ import { MetricsGrid } from "./MetricsGrid";
 import { PaydayCard } from "./PaydayCard";
 import { Scratchpad } from "./Scratchpad";
 import { StatusCard } from "./StatusCard";
+import { TaskSummary } from "./TaskSummary";
 import { TimelineCard } from "./TimelineCard";
 import { TomorrowList } from "./TomorrowList";
 
@@ -51,6 +52,7 @@ export function Dashboard() {
               <aside className="space-y-6">
                 <TomorrowList tasks={data.tomorrow} projects={data.projects} actions={actions} />
                 <Scratchpad initial={data.note} />
+                <TaskSummary entries={data.entries} now={now} />
                 <PaydayCard settings={data.settings} now={now} />
               </aside>
             </div>
