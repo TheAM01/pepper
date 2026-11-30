@@ -17,6 +17,11 @@ const TaskSchema = new Schema(
     status: { type: String, enum: TASK_STATUSES, default: "open", index: true },
     dueAt: { type: Date, default: null },
     completedAt: { type: Date, default: null },
+    /**
+     * "import" = auto-created from a punchclock import. Such tasks are removed
+     * again once no punchclock entry references them (day deleted/replaced).
+     */
+    origin: { type: String, enum: ["manual", "import"], default: "manual", index: true },
   },
   { timestamps: true },
 );

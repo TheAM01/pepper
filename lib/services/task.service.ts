@@ -96,6 +96,8 @@ export async function updateTask(id: string, patch: TaskUpdate): Promise<TaskDTO
   if (patch.bucket === "tomorrow") await stopIfRunning(task._id);
 
   task.set(patch);
+  // Editing an imported task adopts it: it's no longer pruned with its import.
+  task.origin = "manual";
   await task.save();
   return getTaskDTO(task._id);
 }
@@ -113,6 +115,27 @@ export async function deleteTask(id: string): Promise<void> {
 async function stopIfRunning(taskId: Types.ObjectId) {
   const active = await getActiveEntry();
   if (active?.taskId?.equals(taskId)) await closeOpenEntry();
+}
+
+/**
+ * Deletes import-created tasks that no punchclock entry references any more,
+ * so deleting or re-importing a day doesn't leave stale "done" tasks behind.
+ */
+export async function pruneImportedOrphans(): Promise<void> {
+  const candidates = await Task.find({ origin: "import" }).select({ _id: 1 }).lean();
+  if (!candidates.length) return;
+  const referenced = new Set(
+    (await TimeEntry.distinct("taskId", { taskId: { $in: candidates.map((t) => t._id) } })).map(String),
+  );
+  const orphans = candidates.filter((t) => !referenced.has(t._id.toString())).map((t) => t._id);
+  if (!orphans.length) return;
+  await closeOpenEntryFor(orphans);
+  await Task.deleteMany({ _id: { $in: orphans } });
+}
+
+async function closeOpenEntryFor(taskIds: Types.ObjectId[]) {
+  const active = await getActiveEntry();
+  if (active?.taskId && taskIds.some((id) => id.equals(active.taskId!))) await closeOpenEntry();
 }
 
 /** Most recent task with exactly this title, used to link imported punchclock lines. */

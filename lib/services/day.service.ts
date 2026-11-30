@@ -7,6 +7,7 @@ import type { DayDTO, DaySummaryDTO, DayTotals } from "@/types/api";
 import { toDayDTO } from "./mappers";
 import { getSettings } from "./settings.service";
 import { closeOpenBreak, closeOpenEntry } from "./active-timers";
+import { pruneImportedOrphans } from "./task.service";
 
 export async function getOpenDay(): Promise<DayDTO | null> {
   const doc = await Day.findOne({ endedAt: null }).sort({ startedAt: -1 }).lean();
@@ -109,9 +110,13 @@ export async function listDaySummaries(limit = 120): Promise<DaySummaryDTO[]> {
   });
 }
 
-/** Deletes a day and its punchclock entries. Tasks are kept. */
+/**
+ * Deletes a day and its punchclock entries. Tasks you created are kept;
+ * tasks that only existed because of an import of this day are removed.
+ */
 export async function deleteDay(date: string): Promise<void> {
   const day = await Day.findOneAndDelete({ date });
   if (!day) throw notFound("Day");
   await Promise.all([TimeEntry.deleteMany({ dayId: day._id }), Break.deleteMany({ dayId: day._id })]);
+  await pruneImportedOrphans();
 }

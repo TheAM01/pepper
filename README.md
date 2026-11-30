@@ -51,6 +51,8 @@ types/api.ts            DTOs shared between server and client
   Import accepts the old (`HH:mm - HH:mm task`) or new format and replaces the chosen day.
   An end of `NOW` marks a running entry (only the last line): importing it reopens or starts
   the day and keeps that timer/break running. Exports write `NOW` for a running entry too.
+  Tasks an import creates are marked `origin: import` and are removed again when the day is deleted or
+  re-imported (unless you edited them).
 - **Corrections** — day start/end, any session's times (including a running timer's start) and
   missed sessions/breaks are editable from Today and Punchclocks. The edited session wins:
   overlapping neighbours are trimmed, split or removed (`lib/services/timeline.service.ts`).

@@ -10,7 +10,7 @@ import { closeOpenBreak, closeOpenEntry } from "./active-timers";
 import { getDayByDate, getDayTotals } from "./day.service";
 import { matchProjectByTitle } from "./project.service";
 import { getSettings } from "./settings.service";
-import { findTaskByTitle } from "./task.service";
+import { findTaskByTitle, pruneImportedOrphans } from "./task.service";
 
 /**
  * The punchclock is a read model: TimeEntries (task work) and Breaks of a day,
@@ -89,6 +89,8 @@ export async function importPunchclock(date: string, text: string): Promise<{ im
 
   const day = await upsertImportedDay(date, entries[0].startedAt, running ? null : last.endedAt);
   await Promise.all([TimeEntry.deleteMany({ dayId: day.id }), Break.deleteMany({ dayId: day.id })]);
+  // Tasks a previous import of this day created are gone with their entries.
+  await pruneImportedOrphans();
 
   const taskIds = await resolveImportedTasks(entries, running ? last : null);
 
@@ -159,6 +161,7 @@ async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: Parsed
     const created = await Task.create({
       title: entry.label,
       status: isRunning ? "open" : "done",
+      origin: "import",
       completedAt: isRunning ? null : lastOfTask.endedAt,
       projectId: await matchProjectByTitle(entry.label),
     });

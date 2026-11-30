@@ -74,12 +74,15 @@ export function SessionRow({ entry, settings, now, showLabel, onSave, onDelete }
   );
 }
 
-function SessionEditor({ entry, settings, showLabel, onSave, onCancel }: {
+/** Inline start/end (and optional label) editor for one entry. */
+export function SessionEditor({ entry, settings, showLabel, onSave, onCancel, asDiv }: {
   entry: PunchEntryDTO;
   settings: SettingsDTO;
   showLabel?: boolean;
   onSave: (patch: EntryPatch) => void;
   onCancel: () => void;
+  /** Render as a plain <div> (inside an existing list item). */
+  asDiv?: boolean;
 }) {
   const tz = settings.localTimeZone;
   const originalStart = new Date(entry.startedAt);
@@ -101,8 +104,9 @@ function SessionEditor({ entry, settings, showLabel, onSave, onCancel }: {
     onSave(patch);
   };
 
+  const Root = asDiv ? "div" : "li";
   return (
-    <li className="animate-fade-in rounded-lg border border-ring/40 bg-accent/40 p-2">
+    <Root className="animate-fade-in rounded-lg border border-ring/40 bg-accent/40 p-2">
       <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onCancel()} className="flex flex-wrap items-center gap-2">
         <TimeField label="Start (local)" value={start} onChange={setStart} autoFocus />
         <span className="text-muted-foreground">–</span>
@@ -128,6 +132,6 @@ function SessionEditor({ entry, settings, showLabel, onSave, onCancel }: {
           </Button>
         </div>
       </form>
-    </li>
+    </Root>
   );
 }

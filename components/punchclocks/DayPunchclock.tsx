@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { ZonedTime } from "@/components/dashboard/ZonedTime";
 import { AddSessionForm } from "@/components/timeline/AddSessionForm";
 import { InlineTimeEdit } from "@/components/timeline/InlineTimeEdit";
@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { ClockIcon, CopyIcon, DownloadIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/states";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { DASHBOARD_KEY } from "@/hooks/useDashboard";
 import { useNow } from "@/hooks/useNow";
 import { useTimeline } from "@/hooks/useTimeline";
 import { api, fetcher } from "@/lib/client/api";
@@ -38,6 +39,7 @@ export function DayPunchclock({ date, settings, onDeleted }: Props) {
   const deleteDay = async () => {
     if (!window.confirm(`Delete ${formatDateKey(date)} and all its entries? Tasks are kept.`)) return;
     await api.delete(`/api/days/${date}`);
+    await mutate(DASHBOARD_KEY);
     onDeleted();
   };
 
