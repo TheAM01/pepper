@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { IconButton } from "@/components/ui/IconButton";
-import { ChevronIcon, PauseIcon, PlayIcon } from "@/components/ui/icons";
+import { AddSessionForm } from "@/components/timeline/AddSessionForm";
+import { SessionRow } from "@/components/timeline/SessionRow";
+import { Badge } from "@/components/ui/Badge";
+import { Button, IconButton } from "@/components/ui/Button";
+import { fieldClass } from "@/components/ui/fields";
+import { CheckIcon, ChevronDownIcon, PauseIcon, PlayIcon, PlusIcon, SunriseIcon, TrashIcon } from "@/components/ui/icons";
 import type { DashboardActions } from "@/hooks/useDashboard";
+import type { TimelineActions } from "@/hooks/useTimeline";
 import { cn } from "@/lib/client/cn";
 import { taskTrackedMs } from "@/lib/metrics";
 import { formatClock } from "@/lib/time/duration";
 import { formatTime } from "@/lib/time/zones";
-import type { ProjectDTO, SettingsDTO, TaskDTO } from "@/types/api";
+import type { DayDTO, ProjectDTO, PunchEntryDTO, SettingsDTO, TaskDTO } from "@/types/api";
 import { DeadlinePicker } from "./DeadlinePicker";
 import { describeDue } from "./due";
 import { TaskFields } from "./TaskFields";
@@ -21,10 +25,15 @@ type Props = {
   running: boolean;
   canTrack: boolean;
   now: Date | null;
+  /** Day whose sessions are shown (open day, else the last one). */
+  day: DayDTO | null;
+  sessions: PunchEntryDTO[];
   actions: DashboardActions;
+  timeline: TimelineActions;
 };
 
-export function TaskCard({ task, projects, settings, running, canTrack, now, actions }: Props) {
+export function TaskCard(props: Props) {
+  const { task, projects, running, canTrack, now, actions } = props;
   const [expanded, setExpanded] = useState(false);
   const done = task.status === "done";
   const project = projects.find((p) => p.id === task.projectId);
@@ -33,48 +42,51 @@ export function TaskCard({ task, projects, settings, running, canTrack, now, act
   return (
     <li
       className={cn(
-        "border border-line bg-surface transition-colors",
-        running && "border-line-strong shadow-[inset_3px_0_0_0_var(--fg)]",
+        "group/card rounded-xl border bg-card transition-all",
+        running ? "border-primary/50 shadow-elevated ring-3 ring-primary/10" : "border-border hover:border-primary/40 hover:shadow-card",
       )}
     >
-      <div className="flex items-center gap-3 px-3 py-2.5">
-        <IconButton
-          label={running ? "Pause" : "Start"}
-          active={running}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Button
+          size="icon"
+          variant={running ? "default" : "outline"}
+          aria-label={running ? "Pause" : "Start"}
+          title={running ? "Pause" : canTrack ? "Start" : "Start your day first"}
           disabled={!canTrack || done}
           onClick={() => (running ? actions.pauseTask() : actions.startTask(task.id))}
+          className="rounded-full"
         >
           {running ? <PauseIcon /> : <PlayIcon />}
-        </IconButton>
+        </Button>
 
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="flex min-w-0 flex-1 flex-col items-start text-left"
-        >
-          <span className={cn("w-full truncate text-sm", done && "text-muted line-through")}>{task.title}</span>
-          <span className="flex flex-wrap gap-x-2 font-mono text-[11px] uppercase tracking-wide text-muted">
-            {task.type !== "task" && <span>{task.type}</span>}
-            {project && <span>{project.code}</span>}
-            {due && <span className={cn(due.overdue && "bg-fg px-1 text-bg")}>{due.label}</span>}
-            {done && <span>done</span>}
+        <button type="button" onClick={() => setExpanded((v) => !v)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
+          <span className={cn("w-full truncate text-sm font-medium transition-colors group-hover/card:text-primary", done && "text-muted-foreground line-through")}>
+            {task.title}
           </span>
+          {(task.type !== "task" || project || due || done) && (
+            <span className="flex flex-wrap gap-1.5">
+              {task.type !== "task" && <Badge variant="outline" className="capitalize">{task.type}</Badge>}
+              {project && <Badge variant="primary">{project.code}</Badge>}
+              {due && <Badge variant={due.overdue ? "destructive" : "warning"}>{due.label}</Badge>}
+              {done && <Badge variant="success"><CheckIcon /> Done</Badge>}
+            </span>
+          )}
         </button>
 
-        <span className={cn("font-mono text-sm tabular", !running && "text-muted")}>
+        <span className={cn("font-mono text-sm tabular-nums", running ? "font-semibold text-primary" : "text-muted-foreground")}>
           {formatClock(taskTrackedMs(task, now))}
         </span>
-        <IconButton label={expanded ? "Collapse" : "Expand"} onClick={() => setExpanded((v) => !v)} className="border-transparent">
-          <ChevronIcon open={expanded} />
+        <IconButton label={expanded ? "Collapse" : "Expand"} onClick={() => setExpanded((v) => !v)}>
+          <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
         </IconButton>
       </div>
 
-      {expanded && <TaskDetails task={task} projects={projects} settings={settings} actions={actions} />}
+      {expanded && <TaskDetails {...props} />}
     </li>
   );
 }
 
-function TaskDetails({ task, projects, settings, actions }: Omit<Props, "running" | "canTrack" | "now">) {
+function TaskDetails({ task, projects, settings, now, day, sessions, actions, timeline }: Props) {
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
   const done = task.status === "done";
@@ -90,14 +102,14 @@ function TaskDetails({ task, projects, settings, actions }: Omit<Props, "running
   };
 
   return (
-    <div className="flex flex-col gap-4 border-t border-line bg-sunken/40 px-3 py-4 sm:pl-14">
+    <div className="animate-fade-in space-y-5 border-t border-border px-4 py-4 sm:pl-16">
       <input
         aria-label="Title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={saveTitle}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className="field w-full border-b border-line bg-transparent px-2 py-1.5 text-base"
+        className={cn(fieldClass, "h-10 text-base font-medium")}
       />
 
       <TaskFields
@@ -111,35 +123,81 @@ function TaskDetails({ task, projects, settings, actions }: Omit<Props, "running
         onNotesBlur={() => notes !== task.notes && actions.updateTask(task.id, { notes })}
       />
 
-      <div className="flex flex-col gap-1.5">
+      <div className="space-y-1.5">
         <DeadlinePicker
           selectedMs={task.dueAt ? undefined : null}
           onPick={(ms) => actions.updateTask(task.id, { dueAt: ms ? new Date(Date.now() + ms) : null })}
         />
         {task.dueAt && (
-          <span className="text-xs text-muted">
+          <p className="text-xs text-muted-foreground">
             Due at {formatTime(new Date(task.dueAt), settings.localTimeZone, settings.hourCycle)} ·{" "}
             {formatTime(new Date(task.dueAt), settings.workTimeZone, settings.hourCycle)}
-            <button type="button" onClick={() => actions.updateTask(task.id, { dueAt: null })} className="ml-2 underline">
-              clear
+            <button type="button" onClick={() => actions.updateTask(task.id, { dueAt: null })} className="ml-2 font-medium text-primary hover:underline">
+              Clear
             </button>
-          </span>
+          </p>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={done ? "outline" : "solid"} onClick={() => actions.updateTask(task.id, { status: done ? "open" : "done" })}>
-          {done ? "Reopen" : "Mark done"}
+      {day && <TaskSessions task={task} day={day} settings={settings} now={now} sessions={sessions} timeline={timeline} />}
+
+      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+        <Button size="sm" variant={done ? "outline" : "default"} onClick={() => actions.updateTask(task.id, { status: done ? "open" : "done" })}>
+          <CheckIcon /> {done ? "Reopen" : "Mark done"}
         </Button>
         {!done && (
-          <Button size="sm" onClick={() => actions.updateTask(task.id, { bucket: "tomorrow" })}>
-            Move to tomorrow
+          <Button size="sm" variant="outline" onClick={() => actions.updateTask(task.id, { bucket: "tomorrow" })}>
+            <SunriseIcon /> Move to tomorrow
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={remove} className="ml-auto">
-          Delete
+        <Button size="sm" variant="ghost" onClick={remove} className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
+          <TrashIcon /> Delete
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** This task's sessions on the shown day — editable, plus "add a missed session". */
+function TaskSessions({ task, day, settings, now, sessions, timeline }: {
+  task: TaskDTO;
+  day: DayDTO;
+  settings: SettingsDTO;
+  now: Date | null;
+  sessions: PunchEntryDTO[];
+  timeline: TimelineActions;
+}) {
+  const [adding, setAdding] = useState(false);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="micro-label">Sessions {day.endedAt ? "· last day" : "· today"}</span>
+        {!adding && (
+          <Button size="sm" variant="ghost" className="h-7 px-2 text-primary" onClick={() => setAdding(true)}>
+            <PlusIcon /> Add session
+          </Button>
+        )}
+      </div>
+      {adding && (
+        <AddSessionForm day={day} settings={settings} taskId={task.id} onSubmit={timeline.createEntry} onCancel={() => setAdding(false)} />
+      )}
+      {sessions.length ? (
+        <ul className="-mx-3 space-y-0.5">
+          {sessions.map((entry) => (
+            <SessionRow
+              key={entry.id}
+              entry={entry}
+              settings={settings}
+              now={now}
+              onSave={(patch) => timeline.updateEntry("task", entry.id, patch)}
+              onDelete={() => window.confirm("Delete this session?") && timeline.deleteEntry("task", entry.id)}
+            />
+          ))}
+        </ul>
+      ) : (
+        !adding && <p className="text-sm text-muted-foreground">No sessions yet.</p>
+      )}
     </div>
   );
 }

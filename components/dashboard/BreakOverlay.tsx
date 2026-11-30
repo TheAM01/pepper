@@ -1,21 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatClock, formatDuration } from "@/lib/time/duration";
+import { InlineTimeEdit } from "@/components/timeline/InlineTimeEdit";
+import { Button } from "@/components/ui/Button";
+import { ArrowRightIcon, BreakIcon } from "@/components/ui/icons";
+import type { TimelineActions } from "@/hooks/useTimeline";
 import { computeDayMetrics } from "@/lib/metrics";
+import { formatClock, formatDuration } from "@/lib/time/duration";
 import type { DashboardDTO } from "@/types/api";
+import { ZonedTime } from "./ZonedTime";
 
-type Props = { data: DashboardDTO; now: Date | null; onBack: () => Promise<boolean> };
+type Props = { data: DashboardDTO; now: Date | null; timeline: TimelineActions; onBack: () => Promise<boolean> };
 
-/** Full-screen, inverted break timer. Only "Back" dismisses it. */
-export function BreakOverlay({ data, now, onBack }: Props) {
+/** Full-screen break timer on the brand ink panel. Only "Back" dismisses it. */
+export function BreakOverlay({ data, now, timeline, onBack }: Props) {
   const [pending, setPending] = useState(false);
   const breakItem = data.activeBreak!;
-  const elapsed = now ? now.getTime() - new Date(breakItem.startedAt).getTime() : 0;
+  const started = new Date(breakItem.startedAt);
+  const elapsed = now ? now.getTime() - started.getTime() : 0;
   const metrics = now ? computeDayMetrics(data, now) : null;
-  const resumeTask = data.settings.autoResumeAfterBreak
-    ? data.tasks.find((t) => t.id === breakItem.resumeTaskId)
-    : undefined;
+  const resumeTask = data.settings.autoResumeAfterBreak ? data.tasks.find((t) => t.id === breakItem.resumeTaskId) : undefined;
+  const over = metrics ? metrics.breakMs - metrics.optimalBreakMs : 0;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -35,33 +40,39 @@ export function BreakOverlay({ data, now, onBack }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label="On break"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-10 bg-fg px-4 text-bg"
+      className="fixed inset-0 z-[55] flex animate-fade-in flex-col items-center justify-center gap-8 bg-sidebar px-4 text-sidebar-accent-foreground"
     >
-      <span className="font-mono text-xs uppercase tracking-[0.3em] opacity-60">On break</span>
-      <div className="font-mono text-[22vw] font-bold leading-none tracking-tighter tabular sm:text-[14vw]">
+      <span className="flex items-center gap-2 rounded-full bg-highlight px-3 py-1 text-xs font-semibold uppercase tracking-wider text-highlight-foreground">
+        <BreakIcon className="size-3.5" /> On break
+      </span>
+
+      <div className="font-heading text-[22vw] font-semibold leading-none tracking-tighter tabular-nums text-highlight sm:text-[13vw]">
         {formatClock(elapsed)}
       </div>
 
-      {metrics && (
-        <p className="text-center font-mono text-sm opacity-70">
-          Breaks today {formatDuration(metrics.breakMs)} of {formatDuration(metrics.optimalBreakMs)}
-          {" · "}
-          {metrics.breakMs > metrics.optimalBreakMs
-            ? `${formatDuration(metrics.breakMs - metrics.optimalBreakMs)} over`
-            : `${formatDuration(metrics.breakRemainingMs)} left`}
-        </p>
-      )}
+      <div className="flex flex-col items-center gap-2 text-sm text-sidebar-foreground">
+        <InlineTimeEdit
+          value={started}
+          timeZone={data.settings.localTimeZone}
+          label="Break start"
+          className="[&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent"
+          onSave={(startedAt) => timeline.updateEntry("break", breakItem.id, { startedAt })}
+        >
+          <span>Started <ZonedTime date={started} settings={data.settings} /></span>
+        </InlineTimeEdit>
+        {metrics && (
+          <p className="font-mono text-xs tabular-nums">
+            Breaks today {formatDuration(metrics.breakMs)} of {formatDuration(metrics.optimalBreakMs)} ·{" "}
+            {over > 0 ? `${formatDuration(over)} over` : `${formatDuration(metrics.breakRemainingMs)} left`}
+          </p>
+        )}
+      </div>
 
-      <button
-        type="button"
-        onClick={back}
-        disabled={pending}
-        autoFocus
-        className="h-14 min-w-48 border border-bg px-10 text-lg font-medium transition-colors hover:bg-bg hover:text-fg disabled:opacity-50"
-      >
-        Back
-      </button>
-      {resumeTask && <p className="text-sm opacity-60">Resumes “{resumeTask.title}”</p>}
+      <Button variant="highlight" size="lg" onClick={back} disabled={pending} autoFocus className="h-12 min-w-48 text-base">
+        Back to work <ArrowRightIcon />
+      </Button>
+      {resumeTask && <p className="text-sm text-sidebar-foreground/70">Resumes “{resumeTask.title}”</p>}
+      {timeline.error && <p className="text-sm text-destructive">{timeline.error}</p>}
     </div>
   );
 }

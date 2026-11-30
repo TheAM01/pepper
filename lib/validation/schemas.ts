@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HOUR_CYCLES, SCHEDULE_ZONES, TASK_BUCKETS, TASK_TYPES, THEMES } from "@/types/api";
+import { HOUR_CYCLES, PUNCH_KINDS, SCHEDULE_ZONES, TASK_BUCKETS, TASK_TYPES, THEMES } from "@/types/api";
 import { isValidTimeZone } from "@/lib/time/zones";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
@@ -58,9 +58,23 @@ export const noteUpdateSchema = z.object({ content: z.string().max(200_000) });
 export const punchEntryUpdateSchema = z
   .object({
     label: z.string().trim().min(1).max(300),
-    start: wallTime,
-    end: wallTime,
+    startedAt: z.coerce.date(),
+    /** `null` only for a running session/break. */
+    endedAt: z.coerce.date().nullable(),
   })
+  .partial();
+
+export const punchEntryCreateSchema = z.object({
+  kind: z.enum(PUNCH_KINDS),
+  /** Day (local date key) the session belongs to. */
+  date: dateKey,
+  taskId: objectId.optional(),
+  startedAt: z.coerce.date(),
+  endedAt: z.coerce.date(),
+});
+
+export const dayUpdateSchema = z
+  .object({ startedAt: z.coerce.date(), endedAt: z.coerce.date() })
   .partial();
 
 export const punchclockImportSchema = z.object({
@@ -77,3 +91,6 @@ export type TaskUpdate = z.infer<typeof taskUpdateSchema>;
 export type ProjectCreate = z.infer<typeof projectCreateSchema>;
 export type ProjectUpdate = z.infer<typeof projectUpdateSchema>;
 export type PunchEntryUpdate = z.infer<typeof punchEntryUpdateSchema>;
+export type PunchEntryCreate = z.infer<typeof punchEntryCreateSchema>;
+export type DayUpdate = z.infer<typeof dayUpdateSchema>;
+export const punchKindSchema = z.enum(PUNCH_KINDS);

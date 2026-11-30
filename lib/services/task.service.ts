@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { Task, TimeEntry } from "@/lib/models";
 import { notFound } from "@/lib/http/errors";
 import type { TaskCreate, TaskUpdate } from "@/lib/validation/schemas";
-import type { DayDTO, TaskDTO } from "@/types/api";
+import type { DayDTO, TaskDTO, TaskOptionDTO } from "@/types/api";
 import { closeOpenEntry, getActiveEntry } from "./active-timers";
 import { toTaskDTO, type TaskTracking } from "./mappers";
 
@@ -59,6 +59,18 @@ export async function listTodayTasks(referenceDay: DayDTO | null): Promise<TaskD
 export async function listTomorrowTasks(): Promise<TaskDTO[]> {
   const docs = await Task.find({ bucket: "tomorrow", status: "open" }).sort({ createdAt: 1 }).lean();
   return withTracking(docs);
+}
+
+const PICKER_LOOKBACK_DAYS = 30;
+
+/** Lightweight list for "add a session" pickers: open tasks + recently completed ones. */
+export async function listPickableTasks(): Promise<TaskOptionDTO[]> {
+  const since = new Date(Date.now() - PICKER_LOOKBACK_DAYS * 24 * 3_600_000);
+  const docs = await Task.find({ $or: [{ status: "open" as const }, { completedAt: { $gte: since } }] })
+    .sort({ status: -1, updatedAt: -1 })
+    .select({ title: 1, status: 1 })
+    .lean();
+  return docs.map((d) => ({ id: d._id.toString(), title: d.title, status: d.status as TaskOptionDTO["status"] }));
 }
 
 export async function createTask(input: TaskCreate): Promise<TaskDTO> {

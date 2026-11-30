@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fieldClass } from "@/components/ui/fields";
 import { cn } from "@/lib/client/cn";
 import { HOUR, parseDurationInput } from "@/lib/time/duration";
 
@@ -12,7 +13,9 @@ type Props = {
   onPick: (ms: number | null) => void;
 };
 
-const chip = "h-7 border px-2.5 font-mono text-[11px] uppercase tracking-wide transition-colors";
+const chip = "h-7 rounded-full border px-3 text-xs font-medium transition-colors";
+const chipIdle = "border-border text-muted-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground";
+const chipActive = "border-transparent bg-primary text-primary-foreground";
 
 /** 1h / 2h / 3h presets, custom duration ("45m", "1h30", "2:15"), or none. */
 export function DeadlinePicker({ selectedMs, onPick }: Props) {
@@ -30,7 +33,7 @@ export function DeadlinePicker({ selectedMs, onPick }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="eyebrow mr-1">Due in</span>
+      <span className="mr-1 text-xs font-medium text-muted-foreground">Due in</span>
       {PRESETS.map((preset) => (
         <button
           key={preset.label}
@@ -39,52 +42,40 @@ export function DeadlinePicker({ selectedMs, onPick }: Props) {
             setCustomOpen(false);
             onPick(preset.ms);
           }}
-          className={cn(chip, selectedMs === preset.ms ? "border-fg bg-fg text-bg" : "border-line text-muted hover:text-fg")}
+          className={cn(chip, selectedMs === preset.ms ? chipActive : chipIdle)}
         >
           {preset.label}
         </button>
       ))}
 
       {customOpen ? (
-        <span className="flex items-center gap-1">
-          <input
-            autoFocus
-            value={custom}
-            onChange={(e) => {
-              setCustom(e.target.value);
-              setInvalid(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                e.stopPropagation();
-                applyCustom();
-              }
-            }}
-            onBlur={() => custom && applyCustom()}
-            placeholder="45m · 1h30"
-            aria-invalid={invalid}
-            className={cn(
-              "field h-7 w-24 border bg-surface px-2 font-mono text-[11px]",
-              invalid ? "border-fg line-through" : "border-line",
-            )}
-          />
-        </span>
+        <input
+          autoFocus
+          value={custom}
+          onChange={(e) => {
+            setCustom(e.target.value);
+            setInvalid(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.stopPropagation();
+              applyCustom();
+            }
+          }}
+          onBlur={() => custom && applyCustom()}
+          placeholder="45m · 1h30"
+          aria-invalid={invalid}
+          className={cn(fieldClass, "h-7 w-28 rounded-full px-3 text-xs")}
+        />
       ) : (
-        <button
-          type="button"
-          onClick={() => setCustomOpen(true)}
-          className={cn(
-            chip,
-            selectedMs && !isPreset ? "border-fg bg-fg text-bg" : "border-line text-muted hover:text-fg",
-          )}
-        >
+        <button type="button" onClick={() => setCustomOpen(true)} className={cn(chip, selectedMs && !isPreset ? chipActive : chipIdle)}>
           Custom
         </button>
       )}
 
       {selectedMs !== undefined && selectedMs !== null && (
-        <button type="button" onClick={() => onPick(null)} className={cn(chip, "border-transparent text-muted hover:text-fg")}>
+        <button type="button" onClick={() => onPick(null)} className={cn(chip, "border-transparent text-muted-foreground hover:text-foreground")}>
           None
         </button>
       )}

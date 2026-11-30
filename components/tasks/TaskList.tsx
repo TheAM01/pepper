@@ -1,48 +1,53 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { SectionHeader } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { TasksIcon } from "@/components/ui/icons";
+import { EmptyState } from "@/components/ui/states";
 import type { DashboardActions } from "@/hooks/useDashboard";
+import type { TimelineActions } from "@/hooks/useTimeline";
 import type { DashboardDTO } from "@/types/api";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
 
-type Props = { data: DashboardDTO; now: Date | null; actions: DashboardActions };
+type Props = { data: DashboardDTO; now: Date | null; actions: DashboardActions; timeline: TimelineActions };
 
-export function TaskList({ data, now, actions }: Props) {
+export function TaskList({ data, now, actions, timeline }: Props) {
   const dayOpen = Boolean(data.openDay);
   const openCount = data.tasks.filter((t) => t.status === "open").length;
+  const day = data.openDay ?? data.lastDay;
 
   return (
-    <section>
-      <SectionHeader title={`Tasks · ${openCount} open`}>
-        {!dayOpen && <span className="text-xs text-muted">Start your day to track time</span>}
-      </SectionHeader>
-
-      <ul className="flex flex-col gap-2">
-        {data.tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            projects={data.projects}
-            settings={data.settings}
-            running={task.id === data.activeTaskId}
-            canTrack={dayOpen}
-            now={now}
-            actions={actions}
-          />
-        ))}
-      </ul>
-
-      <div className="mt-2">
+    <Card>
+      <CardHeader
+        title="Tasks"
+        description={dayOpen ? "Press play to track time. Expand a task to edit its sessions." : "Start your day to track time."}
+        action={<Badge variant="primary">{openCount} open</Badge>}
+      />
+      <CardContent className="space-y-2.5">
+        {data.tasks.length ? (
+          <ul className="space-y-2.5">
+            {data.tasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                projects={data.projects}
+                settings={data.settings}
+                running={task.id === data.activeTaskId}
+                canTrack={dayOpen}
+                now={now}
+                day={day}
+                sessions={data.entries.filter((e) => e.kind === "task" && e.taskId === task.id)}
+                actions={actions}
+                timeline={timeline}
+              />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState icon={<TasksIcon />} title="No tasks yet" description="Add what you're working on below." className="py-10" />
+        )}
         <TaskComposer projects={data.projects} onCreate={actions.createTask} />
-      </div>
-
-      {data.tasks.length > 0 && dayOpen && (
-        <Button variant="outline" size="lg" className="mt-4 w-full" onClick={actions.startBreak}>
-          Take a break
-        </Button>
-      )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,11 +1,15 @@
 import { cn } from "@/lib/client/cn";
 
-/** Hairline progress bar. Values over 1 render full with a solid end-cap. */
-export function Progress({ value, className }: { value: number; className?: string }) {
-  const clamped = Math.min(1, Math.max(0, value));
+type Props = { value: number; className?: string; tone?: "primary" | "warning" | "highlight" };
+
+const FILL = { primary: "bg-primary", warning: "bg-warning", highlight: "bg-highlight" } as const;
+
+/** Rounded track with an animated fill. `value` is a 0–1 ratio (clamped). */
+export function Progress({ value, className, tone = "primary" }: Props) {
+  const pct = Math.min(1, Math.max(0, value)) * 100;
   return (
-    <div className={cn("relative h-px w-full bg-line", className)}>
-      <div className="absolute inset-y-0 left-0 -top-px h-[3px] bg-fg" style={{ width: `${clamped * 100}%` }} />
+    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn("h-full rounded-full transition-all duration-700", FILL[tone])} style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function TaskFields(props: Props) {
           aria-label="Project"
           value={props.projectId ?? ""}
           onChange={(e) => props.onProjectChange(e.target.value || null)}
-          className="h-7 w-auto min-w-36 text-xs"
+          className="h-8 w-auto min-w-40 text-sm"
         >
           <option value="">No project</option>
           {activeProjects.map((project) => (
@@ -50,7 +50,7 @@ export function TaskFields(props: Props) {
         value={props.notes}
         onChange={(e) => props.onNotesChange(e.target.value)}
         onBlur={props.onNotesBlur}
-        className="resize-y bg-bg"
+        className="resize-y"
       />
     </div>
   );

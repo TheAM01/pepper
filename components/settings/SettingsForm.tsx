@@ -3,7 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { mutate as globalMutate } from "swr";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { IconChip } from "@/components/ui/IconChip";
+import { CalendarIcon, ClockIcon, SettingsIcon, TargetIcon, WalletIcon } from "@/components/ui/icons";
 import { Field, Input, Select } from "@/components/ui/fields";
 import { Segmented } from "@/components/ui/Segmented";
 import { DASHBOARD_KEY } from "@/hooks/useDashboard";
@@ -23,14 +25,11 @@ function timeZoneOptions(): string[] {
   }
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Section({ title, description, icon, children }: { title: string; description?: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <Card className="grid gap-6 p-5 md:grid-cols-[220px_1fr]">
-      <div>
-        <h2 className="font-bold tracking-tight">{title}</h2>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    <Card>
+      <CardHeader title={title} description={description} action={<IconChip>{icon}</IconChip>} />
+      <CardContent className="grid gap-4 py-5 sm:grid-cols-2">{children}</CardContent>
     </Card>
   );
 }
@@ -77,14 +76,14 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
   const number = (value: string) => (value === "" ? 0 : Number(value));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-6">
       <datalist id="time-zones">
         {zones.map((zone) => (
           <option key={zone} value={zone} />
         ))}
       </datalist>
 
-      <Section title="Time zones" description="Your clock and your workplace's clock. Labels are optional overrides.">
+      <Section icon={<ClockIcon />} title="Time zones" description="Your clock and your workplace's clock. Labels are optional overrides.">
         <Field label="Local time zone">
           <Input list="time-zones" value={form.localTimeZone} onChange={(e) => set("localTimeZone", e.target.value)} />
         </Field>
@@ -99,7 +98,7 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
         </Field>
       </Section>
 
-      <Section title="Work schedule" description="Used for the countdown and “day left”. An end before the start crosses midnight.">
+      <Section icon={<CalendarIcon />} title="Work schedule" description="Used for the countdown and “day left”. An end before the start crosses midnight.">
         <Field label="Schedule is in">
           <Segmented
             ariaLabel="Schedule zone"
@@ -119,10 +118,10 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
         <Field label="Day end">
           <Input type="time" value={form.dayEnd} onChange={(e) => set("dayEnd", e.target.value)} />
         </Field>
-        {schedulePreview && <p className="font-mono text-xs text-muted sm:col-span-2">{schedulePreview}</p>}
+        {schedulePreview && <p className="rounded-lg bg-accent/60 px-3 py-2 font-mono text-xs text-accent-foreground sm:col-span-2">{schedulePreview}</p>}
       </Section>
 
-      <Section title="Targets" description="Optimal work and break time per day.">
+      <Section icon={<TargetIcon />} title="Targets" description="Optimal work and break time per day.">
         <Field label="Optimal work (hours)" hint={formatDuration(form.optimalWorkMinutes * MINUTE)}>
           <Input
             type="number"
@@ -144,7 +143,7 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
         </Field>
       </Section>
 
-      <Section title="Pay" description="Day of the month. Short months clamp to their last day.">
+      <Section icon={<WalletIcon />} title="Pay" description="Day of the month. Short months clamp to their last day.">
         <Field label="Payday">
           <Input type="number" min={1} max={31} value={form.payday} onChange={(e) => set("payday", number(e.target.value))} />
         </Field>
@@ -153,7 +152,7 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
         </Field>
       </Section>
 
-      <Section title="Preferences">
+      <Section icon={<SettingsIcon />} title="Preferences" description="Clock, format, theme and break behaviour.">
         <Field label="Clock tooltip entries" hint="Upcoming hours shown, and how many “show more” adds">
           <Input type="number" min={1} max={24} value={form.clockEntries} onChange={(e) => set("clockEntries", number(e.target.value))} />
         </Field>
@@ -193,13 +192,13 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
         </Field>
       </Section>
 
-      <div className="sticky bottom-0 -mx-4 flex items-center justify-end gap-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
-        <span className="text-sm text-muted" role="status">
+      <div className="sticky bottom-4 flex items-center justify-end gap-4 rounded-xl border border-border bg-popover/90 px-4 py-3 shadow-popover backdrop-blur">
+        <span className="text-sm text-muted-foreground" role="status">
           {status.kind === "saved" && "Saved"}
           {status.kind === "error" && status.message}
           {status.kind === "idle" && dirty && "Unsaved changes"}
         </span>
-        <Button variant="solid" onClick={save} disabled={!dirty || status.kind === "saving"}>
+        <Button onClick={save} disabled={!dirty || status.kind === "saving"}>
           {status.kind === "saving" ? "Saving…" : "Save settings"}
         </Button>
       </div>

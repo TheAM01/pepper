@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/fields";
+import { ErrorNote } from "@/components/ui/states";
 import { api } from "@/lib/client/api";
 
 /** Only allow same-site relative redirects after login. */
@@ -36,17 +37,13 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Username">
-        <Input name="username" autoComplete="username" autoFocus required />
+        <Input className="h-10" name="username" autoComplete="username" autoFocus required />
       </Field>
       <Field label="Password">
-        <Input name="password" type="password" autoComplete="current-password" required />
+        <Input className="h-10" name="password" type="password" autoComplete="current-password" required />
       </Field>
-      {error && (
-        <p role="alert" className="border-l-2 border-fg pl-3 text-sm">
-          {error}
-        </p>
-      )}
-      <Button type="submit" variant="solid" size="lg" disabled={pending} className="mt-2">
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <Button type="submit" size="lg" disabled={pending} className="mt-2 w-full">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>

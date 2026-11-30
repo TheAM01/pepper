@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, type FocusEvent, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { ChevronIcon } from "@/components/ui/icons";
+import { Button, IconButton } from "@/components/ui/Button";
+import { ChevronDownIcon, PlusIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/client/cn";
 import type { TaskCreate } from "@/lib/validation/schemas";
 import type { ProjectDTO, TaskBucket, TaskType } from "@/types/api";
@@ -20,8 +20,8 @@ type Props = {
 const EMPTY = { title: "", dueMs: null as number | null, type: "task" as TaskType, projectId: null as string | null, notes: "" };
 
 /**
- * Plain text box at the bottom of the list. On focus it grows into a full
- * card with deadline controls and an expandable details section.
+ * Dashed "add" row. On focus it grows into a full card with deadline
+ * controls and an expandable details section.
  */
 export function TaskComposer({ projects, bucket = "today", placeholder = "Add a task…", onCreate }: Props) {
   const [draft, setDraft] = useState(EMPTY);
@@ -67,33 +67,31 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
       onBlur={onBlur}
       onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLElement).blur()}
       className={cn(
-        "field-within border transition-colors",
-        active ? "border-line-strong bg-surface" : "border-dashed border-line bg-transparent",
+        "rounded-xl border transition-all",
+        active
+          ? "border-ring bg-card shadow-card ring-3 ring-ring/15"
+          : "border-dashed border-border bg-card/40 hover:border-primary/40 hover:bg-card",
       )}
     >
       <div className="flex items-center gap-3 px-5">
+        <PlusIcon className={cn("size-4 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground")} />
         <input
           ref={inputRef}
           value={draft.title}
           onChange={(e) => patch({ title: e.target.value })}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="h-14 min-w-0 flex-1 bg-transparent text-sm placeholder:text-faint"
+          className="h-14 min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80"
         />
         {active && (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-label={expanded ? "Hide details" : "Show details"}
-            className="flex size-8 items-center justify-center text-muted hover:text-fg"
-          >
-            <ChevronIcon open={expanded} />
-          </button>
+          <IconButton label={expanded ? "Hide details" : "Show details"} onClick={() => setExpanded((v) => !v)}>
+            <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
+          </IconButton>
         )}
       </div>
 
       {active && (
-        <div className="flex flex-col gap-5 border-t border-line px-5 pb-5 pt-4">
+        <div className="animate-fade-in space-y-5 border-t border-border px-5 pb-5 pt-4">
           {expanded && (
             <TaskFields
               type={draft.type}
@@ -107,8 +105,8 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <DeadlinePicker selectedMs={draft.dueMs} onPick={(dueMs) => patch({ dueMs })} />
-            <Button type="submit" variant="solid" size="sm" disabled={!draft.title.trim() || pending}>
-              Add ↵
+            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending}>
+              Add task
             </Button>
           </div>
         </div>

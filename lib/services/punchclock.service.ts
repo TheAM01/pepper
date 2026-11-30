@@ -1,12 +1,11 @@
 import "server-only";
 import { Types } from "mongoose";
 import { Break, Day, Task, TimeEntry } from "@/lib/models";
-import { badRequest, notFound } from "@/lib/http/errors";
+import { badRequest } from "@/lib/http/errors";
 import { BREAK_LABEL, formatPunchclock } from "@/lib/punchclock/format";
 import { parsePunchclockText } from "@/lib/punchclock/parse";
-import { dateKeyToDMY, nearestWallTime } from "@/lib/time/zones";
-import type { PunchEntryUpdate } from "@/lib/validation/schemas";
-import type { PunchclockDTO, PunchEntryDTO, PunchKind } from "@/types/api";
+import { dateKeyToDMY } from "@/lib/time/zones";
+import type { PunchclockDTO, PunchEntryDTO } from "@/types/api";
 import { getDayByDate, getDayTotals } from "./day.service";
 import { matchProjectByTitle } from "./project.service";
 import { getSettings } from "./settings.service";
@@ -19,7 +18,7 @@ import { findTaskByTitle } from "./task.service";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
-async function entriesForDay(dayId: string): Promise<PunchEntryDTO[]> {
+export async function entriesForDay(dayId: string): Promise<PunchEntryDTO[]> {
   const [entries, breaks] = await Promise.all([
     TimeEntry.find({ dayId }).populate<{ taskId: { _id: Types.ObjectId; title: string } | null }>("taskId", "title").lean(),
     Break.find({ dayId }).lean(),
@@ -49,38 +48,6 @@ export async function getPunchclock(date: string): Promise<PunchclockDTO> {
   const day = await getDayByDate(date);
   const [entries, totals] = await Promise.all([entriesForDay(day.id), getDayTotals(day.id)]);
   return { day, entries, totals };
-}
-
-function modelFor(kind: PunchKind) {
-  return (kind === "break" ? Break : TimeEntry) as typeof TimeEntry;
-}
-
-/**
- * Edits an entry. Times arrive as local "HH:mm" and are resolved to the
- * occurrence nearest the entry's current time, so editing works across midnight.
- */
-export async function updatePunchEntry(kind: PunchKind, id: string, patch: PunchEntryUpdate): Promise<void> {
-  const doc = await modelFor(kind).findById(id);
-  if (!doc) throw notFound("Entry");
-  const { localTimeZone } = await getSettings();
-
-  const startedAt = patch.start ? nearestWallTime(doc.startedAt, patch.start, localTimeZone) : doc.startedAt;
-  let endedAt = doc.endedAt;
-  if (patch.end) {
-    endedAt = nearestWallTime(doc.endedAt ?? new Date(), patch.end, localTimeZone);
-    if (endedAt <= startedAt) endedAt = new Date(endedAt.getTime() + 24 * 3_600_000);
-  }
-  if (endedAt && endedAt <= startedAt) throw badRequest("End must be after start");
-
-  doc.startedAt = startedAt;
-  doc.endedAt = endedAt;
-  if (kind === "task" && patch.label !== undefined) doc.label = patch.label;
-  await doc.save();
-}
-
-export async function deletePunchEntry(kind: PunchKind, id: string): Promise<void> {
-  const result = await modelFor(kind).findByIdAndDelete(id);
-  if (!result) throw notFound("Entry");
 }
 
 export async function exportPunchclock(date: string): Promise<{ filename: string; text: string }> {

@@ -19,12 +19,13 @@ app/                    Routes only — thin pages and route handlers
   app/                  Dashboard (/app), punchclocks, projects, settings
   login/
 components/
-  ui/                   Primitives (Button, fields, Segmented, Modal, icons…)
-  layout/               App shell, nav, ClockBar (local | work time + upcoming hours)
+  ui/                   Primitives (Button/Badge via cva, Card, fields, IconChip, states, icons → lucide)
+  layout/               Sidebar (collapsible, scoped palette), PageHeader/PageBody, ClockBar
+  timeline/             Session rows, add-session form, inline time edits (shared by Today + Punchclocks)
   dashboard/            StatusCard, MetricsGrid, BreakOverlay, TomorrowList, Scratchpad…
   tasks/                TaskCard, TaskComposer, DeadlinePicker, TaskFields
   punchclocks/ projects/ settings/ auth/
-hooks/                  useDashboard (data + actions), useNow (shared 1s clock), useSettings
+hooks/                  useDashboard (data + actions), useTimeline (punchclock corrections), useNow, useSettings
 lib/
   auth/                 HMAC-signed session cookie (Web Crypto), credential check
   http/                 `route()` wrapper: auth, DB connect, zod + error → JSON
@@ -48,4 +49,9 @@ types/api.ts            DTOs shared between server and client
 - **Punchclock** — TimeEntries + Breaks of a day, merged chronologically. Export format:
   `[local start] - [local end] ([work start] - [work end]) [task]`, downloaded as `dd-mm-yyyy.txt`.
   Import accepts the old (`HH:mm - HH:mm task`) or new format and replaces the chosen day.
+- **Corrections** — day start/end, any session's times (including a running timer's start) and
+  missed sessions/breaks are editable from Today and Punchclocks. The edited session wins:
+  overlapping neighbours are trimmed, split or removed (`lib/services/timeline.service.ts`).
+- **Design** — tokens and component patterns follow `DASHBOARD_DESIGN_GUIDELINES.md`; all colors
+  live as HSL triples in `app/globals.css`.
 - All instants are stored in UTC; zones are IANA names (`Asia/Karachi`, `America/Chicago` — DST-aware).

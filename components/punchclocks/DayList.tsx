@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/client/cn";
 import { formatDuration } from "@/lib/time/duration";
 import { formatDateKey } from "@/lib/time/zones";
@@ -7,32 +8,43 @@ import type { DaySummaryDTO } from "@/types/api";
 
 type Props = { days: DaySummaryDTO[]; selected: string | null; onSelect: (date: string) => void };
 
+/** Day picker: each row shows worked time with a bar relative to the longest day. */
 export function DayList({ days, selected, onSelect }: Props) {
-  if (!days.length) return <p className="text-sm text-muted">No days recorded yet.</p>;
+  const longest = Math.max(1, ...days.map((d) => d.workMs));
 
   return (
-    <ul className="flex flex-col border-t border-line">
-      {days.map((day) => (
-        <li key={day.id}>
-          <button
-            type="button"
-            onClick={() => onSelect(day.date)}
-            aria-current={day.date === selected}
-            className={cn(
-              "flex w-full items-baseline justify-between gap-3 border-b border-line px-3 py-2.5 text-left transition-colors",
-              day.date === selected ? "bg-fg text-bg" : "hover:bg-sunken",
-            )}
-          >
-            <span className="text-sm">
-              {formatDateKey(day.date)}
-              {!day.endedAt && <span className="ml-2 font-mono text-[10px] uppercase">· open</span>}
-            </span>
-            <span className={cn("font-mono text-xs tabular", day.date !== selected && "text-muted")}>
-              {formatDuration(day.workMs)}
-            </span>
-          </button>
-        </li>
-      ))}
+    <ul className="space-y-0.5">
+      {days.map((day) => {
+        const active = day.date === selected;
+        return (
+          <li key={day.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(day.date)}
+              aria-current={active}
+              className={cn(
+                "w-full space-y-1.5 rounded-lg px-3 py-2.5 text-left transition-colors",
+                active ? "bg-accent text-accent-foreground" : "hover:bg-muted/60",
+              )}
+            >
+              <span className="flex items-center justify-between gap-2 text-sm">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={cn("size-2 shrink-0 rounded-full", active ? "bg-primary" : "bg-chart-2")} aria-hidden />
+                  <span className="truncate font-medium">{formatDateKey(day.date)}</span>
+                  {!day.endedAt && <Badge variant="highlight" className="px-2 py-0 text-[10px]">Open</Badge>}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{formatDuration(day.workMs)}</span>
+              </span>
+              <span className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <span
+                  className="block h-full rounded-full bg-chart-1 transition-all duration-700"
+                  style={{ width: `${(day.workMs / longest) * 100}%` }}
+                />
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

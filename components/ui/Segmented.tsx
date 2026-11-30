@@ -8,28 +8,32 @@ type SegmentedProps<T extends string> = {
   onChange: (value: T) => void;
   size?: "sm" | "md";
   ariaLabel: string;
+  className?: string;
 };
 
-/** Single-choice toggle row. */
-export function Segmented<T extends string>({ value, options, onChange, size = "sm", ariaLabel }: SegmentedProps<T>) {
+/** Single-choice pill toggle. */
+export function Segmented<T extends string>({ value, options, onChange, size = "sm", ariaLabel, className }: SegmentedProps<T>) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex border border-line">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "border-r border-line px-2.5 font-mono uppercase tracking-wide last:border-r-0 transition-colors",
-            size === "sm" ? "h-7 text-[11px]" : "h-9 text-xs",
-            option.value === value ? "bg-fg text-bg" : "text-muted hover:text-fg",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div role="radiogroup" aria-label={ariaLabel} className={cn("inline-flex rounded-lg bg-muted p-0.5", className)}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "rounded-md px-3 font-medium transition-colors",
+              size === "sm" ? "h-7 text-xs" : "h-8 text-sm",
+              active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

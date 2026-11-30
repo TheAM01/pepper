@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ErrorNote } from "@/components/ui/states";
 import { Field, Input, Textarea } from "@/components/ui/fields";
 import { Modal } from "@/components/ui/Modal";
 import { api } from "@/lib/client/api";
@@ -54,7 +55,7 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
   };
 
   return (
-    <Modal open={open} title="Import punchclock" onClose={onClose}>
+    <Modal open={open} title="Import punchclock" description="Paste the old or new format; it replaces the chosen day." onClose={onClose}>
       <div className="flex flex-col gap-4">
         <Field label="Local date the shift started" hint="Times after midnight roll over to the next date automatically.">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-48" />
@@ -70,14 +71,14 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
         </Field>
 
         {preview && (
-          <div className="max-h-56 overflow-y-auto border border-line bg-bg p-3 font-mono text-xs leading-relaxed">
+          <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-muted/50 p-3 font-mono text-xs leading-relaxed">
             {preview.errors.map((e) => (
-              <p key={`e${e.line}`} className="bg-fg px-1 text-bg">
+              <p key={`e${e.line}`} className="rounded bg-destructive/12 px-1 text-destructive">
                 Line {e.line}: {e.message} — {e.text}
               </p>
             ))}
             {preview.entries.map((entry) => (
-              <p key={entry.line} className={entry.kind === "break" ? "text-muted" : undefined}>
+              <p key={entry.line} className={entry.kind === "break" ? "text-muted-foreground" : undefined}>
                 {formatPunchLine(
                   {
                     id: String(entry.line),
@@ -94,13 +95,13 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
           </div>
         )}
 
-        {error && <p role="alert" className="border-l-2 border-fg pl-3 text-sm">{error}</p>}
+        {error && <ErrorNote>{error}</ErrorNote>}
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted">
+          <span className="text-xs text-muted-foreground">
             {replaces ? `Replaces existing entries on ${formatDateKey(date)}.` : "Creates a new day."}
           </span>
-          <Button variant="solid" onClick={submit} disabled={!canImport || pending}>
+          <Button onClick={submit} disabled={!canImport || pending}>
             {pending ? "Importing…" : `Import ${preview?.entries.length ?? 0} entries`}
           </Button>
         </div>

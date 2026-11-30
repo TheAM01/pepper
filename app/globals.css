@@ -1,125 +1,317 @@
 @import "tailwindcss";
 
 /*
- * Pepper — monochrome tokens.
+ * Pepper design tokens (see DASHBOARD_DESIGN_GUIDELINES.md).
+ * Every color is an HSL triple consumed as hsl(var(--token)), so recoloring
+ * means changing numbers here only.
+ *
+ * Brand palette (darker → lighter):
+ *   #131B2B  220 39% 12%   ink / sidebar
+ *   #2F4A63  209 36% 29%   primary (light theme)
+ *   #5B91A3  195 28% 50%   teal (primary in dark theme)
+ *   #CFEAE0  158 39% 86%   mint highlight
+ *
  * Light is the default; dark applies via OS preference unless the user forces
  * a theme (html[data-theme]).
  */
 :root {
-  --bg: #f3f3f0;
-  --fg: #0f0f0e;
-  --surface: #ffffff;
-  --sunken: #e9e9e5;
-  --muted: #6b6b66;
-  --faint: #a3a39d;
-  --line: #d6d6d0;
-  --line-strong: #0f0f0e;
+  --background: 200 22% 96%;
+  --foreground: 220 39% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 39% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 39% 12%;
+  --primary: 209 36% 29%;
+  --primary-foreground: 158 39% 96%;
+  --secondary: 200 18% 92%;
+  --secondary-foreground: 220 39% 18%;
+  --muted: 200 18% 93%;
+  --muted-foreground: 210 14% 40%;
+  --accent: 195 30% 92%;
+  --accent-foreground: 209 36% 25%;
+  --highlight: 158 39% 86%;
+  --highlight-foreground: 220 39% 12%;
+  --success: 152 46% 34%;
+  --success-foreground: 0 0% 100%;
+  --warning: 34 92% 44%;
+  --warning-foreground: 220 39% 12%;
+  --destructive: 0 70% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 200 16% 87%;
+  --input: 200 16% 83%;
+  --ring: 195 28% 45%;
+  --chart-1: 209 36% 35%;
+  --chart-2: 195 28% 50%;
+  --chart-3: 158 30% 52%;
+  --chart-4: 220 39% 22%;
+  --chart-5: 200 20% 66%;
+
+  --sidebar-background: 220 39% 12%;
+  --sidebar-foreground: 158 20% 84%;
+  --sidebar-primary: 158 39% 86%;
+  --sidebar-primary-foreground: 220 39% 12%;
+  --sidebar-accent: 209 36% 22%;
+  --sidebar-accent-foreground: 158 39% 95%;
+  --sidebar-border: 215 32% 19%;
+  --sidebar-ring: 195 28% 50%;
+
+  --radius: 0.625rem;
+
+  --shadow-color: 220 40% 3%;
+  --shadow-xs: 0 1px 2px 0 hsl(var(--shadow-color) / 0.1);
+  --shadow-sm: 0 1px 2px -1px hsl(var(--shadow-color) / 0.16), 0 2px 5px -1px hsl(var(--shadow-color) / 0.1);
+  --shadow-card: 0 1px 3px 0 hsl(var(--shadow-color) / 0.1), 0 6px 16px -6px hsl(var(--shadow-color) / 0.14);
+  --shadow-elevated: 0 6px 18px -6px hsl(var(--shadow-color) / 0.22), 0 14px 34px -10px hsl(var(--shadow-color) / 0.18);
+  --shadow-popover: 0 16px 42px -10px hsl(var(--shadow-color) / 0.32), 0 8px 20px -6px hsl(var(--shadow-color) / 0.22);
+
   color-scheme: light;
 }
 
+/* Dark tokens, applied by OS preference or html[data-theme="dark"]. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d0d0c;
-    --fg: #eeeeea;
-    --surface: #161615;
-    --sunken: #1d1d1b;
-    --muted: #92928c;
-    --faint: #5c5c57;
-    --line: #2b2b29;
-    --line-strong: #eeeeea;
+    --background: 221 40% 8%;
+    --foreground: 158 22% 92%;
+    --card: 219 36% 11.5%;
+    --card-foreground: 158 22% 92%;
+    --popover: 219 34% 13%;
+    --popover-foreground: 158 22% 92%;
+    --primary: 195 36% 58%;
+    --primary-foreground: 220 39% 9%;
+    --secondary: 214 30% 17%;
+    --secondary-foreground: 158 18% 90%;
+    --muted: 216 32% 15%;
+    --muted-foreground: 205 15% 62%;
+    --accent: 209 36% 20%;
+    --accent-foreground: 158 39% 86%;
+    --highlight: 158 39% 86%;
+    --highlight-foreground: 220 39% 12%;
+    --success: 152 46% 48%;
+    --success-foreground: 220 39% 9%;
+    --warning: 34 92% 58%;
+    --warning-foreground: 220 39% 9%;
+    --destructive: 3 70% 58%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 214 30% 18%;
+    --input: 214 28% 22%;
+    --ring: 195 36% 58%;
+    --chart-1: 195 36% 58%;
+    --chart-2: 158 39% 76%;
+    --chart-3: 209 40% 52%;
+    --chart-4: 200 22% 76%;
+    --chart-5: 215 30% 40%;
+    --sidebar-background: 222 42% 6%;
+    --sidebar-foreground: 158 18% 80%;
+    --sidebar-accent: 209 36% 17%;
+    --sidebar-border: 216 34% 14%;
+    --shadow-color: 222 70% 2%;
+    --shadow-xs: 0 1px 2px 0 hsl(var(--shadow-color) / 0.3);
+    --shadow-sm: 0 1px 2px -1px hsl(var(--shadow-color) / 0.4), 0 2px 5px -1px hsl(var(--shadow-color) / 0.3);
+    --shadow-card: 0 1px 3px 0 hsl(var(--shadow-color) / 0.4), 0 6px 16px -6px hsl(var(--shadow-color) / 0.45);
+    --shadow-elevated: 0 6px 18px -6px hsl(var(--shadow-color) / 0.55), 0 14px 34px -10px hsl(var(--shadow-color) / 0.5);
+    --shadow-popover: 0 16px 42px -10px hsl(var(--shadow-color) / 0.65), 0 8px 20px -6px hsl(var(--shadow-color) / 0.5);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0d0d0c;
-  --fg: #eeeeea;
-  --surface: #161615;
-  --sunken: #1d1d1b;
-  --muted: #92928c;
-  --faint: #5c5c57;
-  --line: #2b2b29;
-  --line-strong: #eeeeea;
+  --background: 221 40% 8%;
+  --foreground: 158 22% 92%;
+  --card: 219 36% 11.5%;
+  --card-foreground: 158 22% 92%;
+  --popover: 219 34% 13%;
+  --popover-foreground: 158 22% 92%;
+  --primary: 195 36% 58%;
+  --primary-foreground: 220 39% 9%;
+  --secondary: 214 30% 17%;
+  --secondary-foreground: 158 18% 90%;
+  --muted: 216 32% 15%;
+  --muted-foreground: 205 15% 62%;
+  --accent: 209 36% 20%;
+  --accent-foreground: 158 39% 86%;
+  --highlight: 158 39% 86%;
+  --highlight-foreground: 220 39% 12%;
+  --success: 152 46% 48%;
+  --success-foreground: 220 39% 9%;
+  --warning: 34 92% 58%;
+  --warning-foreground: 220 39% 9%;
+  --destructive: 3 70% 58%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 214 30% 18%;
+  --input: 214 28% 22%;
+  --ring: 195 36% 58%;
+  --chart-1: 195 36% 58%;
+  --chart-2: 158 39% 76%;
+  --chart-3: 209 40% 52%;
+  --chart-4: 200 22% 76%;
+  --chart-5: 215 30% 40%;
+  --sidebar-background: 222 42% 6%;
+  --sidebar-foreground: 158 18% 80%;
+  --sidebar-accent: 209 36% 17%;
+  --sidebar-border: 216 34% 14%;
+  --shadow-color: 222 70% 2%;
+  --shadow-xs: 0 1px 2px 0 hsl(var(--shadow-color) / 0.3);
+  --shadow-sm: 0 1px 2px -1px hsl(var(--shadow-color) / 0.4), 0 2px 5px -1px hsl(var(--shadow-color) / 0.3);
+  --shadow-card: 0 1px 3px 0 hsl(var(--shadow-color) / 0.4), 0 6px 16px -6px hsl(var(--shadow-color) / 0.45);
+  --shadow-elevated: 0 6px 18px -6px hsl(var(--shadow-color) / 0.55), 0 14px 34px -10px hsl(var(--shadow-color) / 0.5);
+  --shadow-popover: 0 16px 42px -10px hsl(var(--shadow-color) / 0.65), 0 8px 20px -6px hsl(var(--shadow-color) / 0.5);
   color-scheme: dark;
 }
 
+/* Tailwind v4 wiring: bg-primary, text-muted-foreground, shadow-card, rounded-xl… */
 @theme inline {
-  --color-bg: var(--bg);
-  --color-fg: var(--fg);
-  --color-surface: var(--surface);
-  --color-sunken: var(--sunken);
-  --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-highlight: hsl(var(--highlight));
+  --color-highlight-foreground: hsl(var(--highlight-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
+  --shadow-popover: var(--shadow-popover);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-dm-sans), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-grotesk: var(--font-space-grotesk), ui-sans-serif, sans-serif;
+
+  --animate-fade-in: fade-in 0.25s ease-out both;
+  --animate-scale-in: scale-in 0.15s ease-out both;
 }
 
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
-  font-feature-settings: "ss01", "tnum";
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-::selection {
-  background: var(--fg);
-  color: var(--bg);
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.011em;
+  }
+
+  ::selection {
+    background: hsl(var(--highlight));
+    color: hsl(var(--highlight-foreground));
+  }
+
+  /* Thin themed scrollbars with a floating-pill thumb. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
 }
 
-/*
- * Text controls never show an outline. Focus is shown instead by a filled
- * background plus a solid bar along the bottom edge.
- * Kept unlayered so it wins over Tailwind utilities (e.g. bg-surface).
- */
+/* Text controls show focus with a ring + brand border, never the UA outline. */
 input:focus,
-input:focus-visible,
 textarea:focus,
-textarea:focus-visible,
-select:focus,
-select:focus-visible {
+select:focus {
   outline: none;
 }
 
-.field {
-  transition:
-    background-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.field:hover {
-  background-color: var(--sunken);
-}
-
-.field:focus {
-  background-color: var(--sunken);
-  box-shadow: inset 0 -2px 0 0 var(--fg);
-}
-
-/* For containers wrapping borderless inputs (composer, notes pad). */
-.field-within {
-  transition: box-shadow 120ms ease;
-}
-
-.field-within:focus-within {
-  box-shadow: inset 0 -2px 0 0 var(--fg);
-}
-
-/* Small uppercase label used throughout. */
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.tabular {
+.tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Small uppercase label. */
+.micro-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { IconButton } from "./Button";
 import { CloseIcon } from "./icons";
 
 /** Bottom-centred dismissible message. Auto-dismisses after 5s. */
@@ -13,12 +14,13 @@ export function Toast({ message, onDismiss }: { message: string; onDismiss: () =
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 border border-line-strong bg-surface px-4 py-3 text-sm shadow-[4px_4px_0_0_var(--line)]"
+      className="fixed bottom-4 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-fade-in items-center gap-3 rounded-xl border border-border bg-popover py-2 pl-4 pr-2 text-sm shadow-popover"
     >
+      <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden />
       <span className="flex-1">{message}</span>
-      <button type="button" aria-label="Dismiss" onClick={onDismiss} className="text-muted hover:text-fg">
+      <IconButton label="Dismiss" onClick={onDismiss}>
         <CloseIcon />
-      </button>
+      </IconButton>
     </div>
   );
 }

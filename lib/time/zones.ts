@@ -141,3 +141,13 @@ export function nearestWallTime(reference: Date, hhmm: string, timeZone: string)
       Math.abs(d.getTime() - reference.getTime()) < Math.abs(best.getTime() - reference.getTime()) ? d : best,
     );
 }
+
+/** First occurrence of local "HH:mm" strictly after `after` (within the next 24h). */
+export function wallTimeAfter(after: Date, hhmm: string, timeZone: string): Date {
+  const key = dateKeyIn(after, timeZone);
+  for (const offset of [0, 1, 2]) {
+    const candidate = wallTimeToDate(addDaysToKey(key, offset), hhmm, timeZone);
+    if (candidate.getTime() > after.getTime()) return candidate;
+  }
+  return wallTimeToDate(addDaysToKey(key, 1), hhmm, timeZone);
+}

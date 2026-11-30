@@ -5,6 +5,7 @@ import { getDayTotals, getLastDay, getOpenDay } from "./day.service";
 import { getNote } from "./note.service";
 import { listProjects } from "./project.service";
 import { getSettings } from "./settings.service";
+import { entriesForDay } from "./punchclock.service";
 import { listTodayTasks, listTomorrowTasks } from "./task.service";
 
 /** Everything the dashboard needs, in one round-trip. */
@@ -20,11 +21,12 @@ export async function getDashboard(): Promise<DashboardDTO> {
   ]);
 
   const referenceDay = openDay ?? lastDay;
-  const [tasks, tomorrow, totals, lastTotals] = await Promise.all([
+  const [tasks, tomorrow, totals, lastTotals, entries] = await Promise.all([
     listTodayTasks(referenceDay),
     listTomorrowTasks(),
     openDay ? getDayTotals(openDay.id) : Promise.resolve({ workMs: 0, breakMs: 0 }),
     lastDay && !openDay ? getDayTotals(lastDay.id) : Promise.resolve(null),
+    referenceDay ? entriesForDay(referenceDay.id) : Promise.resolve([]),
   ]);
 
   return {
@@ -35,9 +37,11 @@ export async function getDashboard(): Promise<DashboardDTO> {
     tasks,
     tomorrow,
     activeTaskId: activeEntry?.taskId?.toString() ?? null,
+    activeEntryId: activeEntry?._id.toString() ?? null,
     activeEntryStartedAt: activeEntry ? activeEntry.startedAt.toISOString() : null,
     activeBreak,
     totals,
+    entries,
     note,
   };
 }

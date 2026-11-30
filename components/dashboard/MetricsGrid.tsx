@@ -1,48 +1,47 @@
-import { Progress } from "@/components/ui/Progress";
+import { BreakIcon, HourglassIcon, TargetIcon, TimerIcon } from "@/components/ui/icons";
 import type { DayMetrics } from "@/lib/metrics";
 import { formatDuration } from "@/lib/time/duration";
+import { MetricCard } from "./MetricCard";
 
-type Tile = { label: string; value: string; detail?: string; progress?: number };
-
-function tiles(m: DayMetrics): Tile[] {
-  return [
-    {
-      label: "Worked",
-      value: formatDuration(m.workMs),
-      detail: `of ${formatDuration(m.optimalWorkMs)}`,
-      progress: m.optimalWorkMs ? m.workMs / m.optimalWorkMs : 0,
-    },
-    {
-      label: "Work left",
-      value: formatDuration(m.workRemainingMs),
-      detail: m.workRemainingMs === 0 ? "target met" : "to optimal",
-    },
-    {
-      label: "Breaks",
-      value: formatDuration(m.breakMs),
-      detail: `of ${formatDuration(m.optimalBreakMs)}`,
-      progress: m.optimalBreakMs ? m.breakMs / m.optimalBreakMs : 0,
-    },
-    {
-      label: "Break left",
-      value: formatDuration(m.breakRemainingMs),
-      detail: m.breakMs > m.optimalBreakMs ? `${formatDuration(m.breakMs - m.optimalBreakMs)} over` : "available",
-    },
-    { label: "Day left", value: formatDuration(m.dayRemainingMs), detail: "until shift end" },
-  ];
-}
-
-export function MetricsGrid({ metrics }: { metrics: DayMetrics }) {
+/** The canonical 4-up KPI row. */
+export function MetricsGrid({ metrics: m }: { metrics: DayMetrics }) {
+  const breakOver = m.breakMs - m.optimalBreakMs;
   return (
-    <dl className="grid grid-cols-2 border-l border-t border-line sm:grid-cols-5">
-      {tiles(metrics).map((tile) => (
-        <div key={tile.label} className="flex flex-col gap-2 border-b border-r border-line bg-surface p-4">
-          <dt className="eyebrow">{tile.label}</dt>
-          <dd className="font-mono text-xl tabular">{tile.value}</dd>
-          {tile.progress !== undefined && <Progress value={tile.progress} />}
-          {tile.detail && <dd className="text-xs text-muted">{tile.detail}</dd>}
-        </div>
-      ))}
-    </dl>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <MetricCard
+        label="Worked"
+        value={formatDuration(m.workMs)}
+        caption={`of ${formatDuration(m.optimalWorkMs)} optimal`}
+        icon={<TimerIcon />}
+        progress={m.optimalWorkMs ? m.workMs / m.optimalWorkMs : 0}
+      />
+      <MetricCard
+        label="Work to optimal"
+        value={formatDuration(m.workRemainingMs)}
+        caption={m.workRemainingMs === 0 ? "Target met" : "left to reach target"}
+        icon={<TargetIcon />}
+        tone={m.workRemainingMs === 0 ? "success" : "info"}
+      />
+      <MetricCard
+        label="Breaks"
+        value={formatDuration(m.breakMs)}
+        caption={
+          breakOver > 0
+            ? `${formatDuration(breakOver)} over ${formatDuration(m.optimalBreakMs)}`
+            : `of ${formatDuration(m.optimalBreakMs)} · ${formatDuration(m.breakRemainingMs)} left`
+        }
+        icon={<BreakIcon />}
+        tone={breakOver > 0 ? "warning" : "highlight"}
+        progress={m.optimalBreakMs ? m.breakMs / m.optimalBreakMs : 0}
+        progressTone={breakOver > 0 ? "warning" : "primary"}
+      />
+      <MetricCard
+        label="Day left"
+        value={formatDuration(m.dayRemainingMs)}
+        caption="until shift end"
+        icon={<HourglassIcon />}
+        tone="muted"
+      />
+    </div>
   );
 }

@@ -3,8 +3,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
+import { PageBody, PageHeader } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
-import { SectionHeader } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { CalendarIcon, UploadIcon } from "@/components/ui/icons";
+import { EmptyState, Loading } from "@/components/ui/states";
 import { useSettings } from "@/hooks/useSettings";
 import { fetcher } from "@/lib/client/api";
 import type { DaySummaryDTO } from "@/types/api";
@@ -22,36 +25,47 @@ export function PunchclocksView() {
   const [importing, setImporting] = useState(false);
 
   const selected = searchParams.get("date") ?? days?.[0]?.date ?? null;
-  const select = (date: string | null) =>
-    router.replace(date ? `${pathname}?date=${date}` : pathname, { scroll: false });
+  const select = (date: string | null) => router.replace(date ? `${pathname}?date=${date}` : pathname, { scroll: false });
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside>
-        <SectionHeader title="Days">
-          <Button size="sm" onClick={() => setImporting(true)} disabled={!settings}>
-            Import
-          </Button>
-        </SectionHeader>
-        {days ? <DayList days={days} selected={selected} onSelect={select} /> : <div className="h-40 animate-pulse bg-surface" />}
-      </aside>
-
-      <section className="min-w-0">
-        {selected && settings ? (
-          <DayPunchclock
-            key={selected}
-            date={selected}
-            settings={settings}
-            onChanged={() => mutate()}
-            onDeleted={async () => {
-              await mutate();
-              select(null);
-            }}
+    <div className="flex min-h-full flex-col">
+      <PageHeader title="Punchclocks" description="Every day you've worked — edit, export or import.">
+        <Button variant="outline" onClick={() => setImporting(true)} disabled={!settings}>
+          <UploadIcon /> <span className="hidden sm:inline">Import</span>
+        </Button>
+      </PageHeader>
+      <PageBody width="wide">
+        {!days || !settings ? (
+          <Loading />
+        ) : days.length === 0 ? (
+          <EmptyState
+            icon={<CalendarIcon />}
+            title="No days recorded yet"
+            description="Start a day on the Today page, or import an old punchclock."
+            action={<Button onClick={() => setImporting(true)}><UploadIcon /> Import punchclock</Button>}
           />
         ) : (
-          days && <p className="text-sm text-muted">Start a day or import a punchclock to see it here.</p>
+          <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <Card className="self-start">
+              <CardHeader title="Days" description={`${days.length} recorded`} />
+              <CardContent className="max-h-[70vh] overflow-y-auto px-2 py-2">
+                <DayList days={days} selected={selected} onSelect={select} />
+              </CardContent>
+            </Card>
+            {selected && (
+              <DayPunchclock
+                key={selected}
+                date={selected}
+                settings={settings}
+                onDeleted={async () => {
+                  await mutate();
+                  select(null);
+                }}
+              />
+            )}
+          </div>
         )}
-      </section>
+      </PageBody>
 
       {settings && (
         <ImportDialog

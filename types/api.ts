@@ -65,6 +65,9 @@ export type TaskDTO = {
   runningSince: ISODate | null;
 };
 
+/** Minimal task shape for pickers. */
+export type TaskOptionDTO = Pick<TaskDTO, "id" | "title" | "status">;
+
 export type DayDTO = {
   id: string;
   date: string; // "YYYY-MM-DD", local date at start
@@ -80,7 +83,8 @@ export type BreakDTO = {
   resumeTaskId: string | null;
 };
 
-export type PunchKind = "task" | "break";
+export const PUNCH_KINDS = ["task", "break"] as const;
+export type PunchKind = (typeof PUNCH_KINDS)[number];
 
 export type PunchEntryDTO = {
   id: string;
@@ -106,9 +110,12 @@ export type DashboardDTO = {
   tasks: TaskDTO[];
   tomorrow: TaskDTO[];
   activeTaskId: string | null;
+  activeEntryId: string | null;
   activeEntryStartedAt: ISODate | null;
   activeBreak: BreakDTO | null;
   totals: DayTotals;
+  /** Punchclock of the open day (or the last day when none is open). */
+  entries: PunchEntryDTO[];
   note: string;
 };
 
