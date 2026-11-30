@@ -1,0 +1,27 @@
+import "server-only";
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { TASK_BUCKETS, TASK_STATUSES, TASK_TYPES } from "@/types/api";
+
+/**
+ * A unit of work. Time spent is recorded separately as TimeEntry documents.
+ * `bucket: "tomorrow"` tasks are promoted to "today" when a new day starts;
+ * open "today" tasks naturally carry over.
+ */
+const TaskSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    notes: { type: String, default: "" },
+    type: { type: String, enum: TASK_TYPES, default: "task" },
+    projectId: { type: Schema.Types.ObjectId, ref: "Project", default: null },
+    bucket: { type: String, enum: TASK_BUCKETS, default: "today", index: true },
+    status: { type: String, enum: TASK_STATUSES, default: "open", index: true },
+    dueAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+);
+
+export type TaskDoc = InferSchemaType<typeof TaskSchema>;
+
+export const Task: Model<TaskDoc> =
+  (models.Task as Model<TaskDoc>) || model<TaskDoc>("Task", TaskSchema);
