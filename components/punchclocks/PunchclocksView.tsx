@@ -30,7 +30,13 @@ export function PunchclocksView() {
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader title="Punchclocks" description="Every day you've worked — edit, export or import.">
-        <Button variant="outline" onClick={() => setImporting(true)} disabled={!settings}>
+        <Button
+          variant="outline"
+          onClick={() => setImporting(true)}
+          disabled={!settings}
+          tooltip="Paste punchclock text to create or replace a day"
+          tooltipSide="bottom"
+        >
           <UploadIcon /> <span className="hidden sm:inline">Import</span>
         </Button>
       </PageHeader>

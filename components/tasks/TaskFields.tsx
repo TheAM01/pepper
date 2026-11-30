@@ -5,10 +5,10 @@ import { Segmented } from "@/components/ui/Segmented";
 import type { ProjectDTO, TaskType } from "@/types/api";
 
 export const TYPE_OPTIONS = [
-  { value: "task", label: "Task" },
-  { value: "meeting", label: "Meeting" },
-  { value: "other", label: "Other" },
-] as const satisfies readonly { value: TaskType; label: string }[];
+  { value: "task", label: "Task", tooltip: "Regular work item" },
+  { value: "meeting", label: "Meeting", tooltip: "A call or meeting; shown with a Meeting badge" },
+  { value: "other", label: "Other", tooltip: "Anything else: admin, learning, errands" },
+] as const satisfies readonly { value: TaskType; label: string; tooltip: string }[];
 
 type Props = {
   type: TaskType;

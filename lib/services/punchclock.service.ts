@@ -1,11 +1,12 @@
 import "server-only";
 import { Types } from "mongoose";
 import { Break, Day, Task, TimeEntry } from "@/lib/models";
-import { badRequest } from "@/lib/http/errors";
+import { badRequest, conflict } from "@/lib/http/errors";
 import { BREAK_LABEL, formatPunchclock } from "@/lib/punchclock/format";
-import { parsePunchclockText } from "@/lib/punchclock/parse";
+import { parsePunchclockText, type ParsedPunch } from "@/lib/punchclock/parse";
 import { dateKeyToDMY } from "@/lib/time/zones";
 import type { PunchclockDTO, PunchEntryDTO } from "@/types/api";
+import { closeOpenBreak, closeOpenEntry } from "./active-timers";
 import { getDayByDate, getDayTotals } from "./day.service";
 import { matchProjectByTitle } from "./project.service";
 import { getSettings } from "./settings.service";
@@ -59,8 +60,11 @@ export async function exportPunchclock(date: string): Promise<{ filename: string
  * Imports punchclock text for a local date, replacing that day's entries.
  * Task lines link to an existing task with the same title, or create a
  * completed one (auto-tagged with a project whose code is the first word).
+ *
+ * If the last line ends in "NOW" it becomes the running timer (or break) and
+ * the day is (re)opened — continuing a paused day or starting a new one.
  */
-export async function importPunchclock(date: string, text: string): Promise<{ imported: number }> {
+export async function importPunchclock(date: string, text: string): Promise<{ imported: number; running: boolean }> {
   const settings = await getSettings();
   const { entries, errors } = parsePunchclockText(text, date, settings.localTimeZone);
   if (errors.length) {
@@ -68,38 +72,28 @@ export async function importPunchclock(date: string, text: string): Promise<{ im
   }
   if (!entries.length) throw badRequest("Nothing to import");
 
-  const firstStart = entries[0].startedAt;
-  const lastEnd = entries[entries.length - 1].endedAt;
-
-  const existing = await Day.findOne({ date });
-  const day =
-    existing ??
-    (await Day.create({ date, startedAt: firstStart, endedAt: lastEnd }));
-  if (existing) {
-    existing.startedAt = firstStart;
-    if (existing.endedAt) existing.endedAt = lastEnd;
-    await existing.save();
+  const now = new Date();
+  const last = entries[entries.length - 1];
+  const running = last.endedAt === null;
+  if (entries.some((e) => e.startedAt > now || (e.endedAt && e.endedAt > now))) {
+    throw badRequest("Some times are in the future — check the date");
   }
 
-  await Promise.all([TimeEntry.deleteMany({ dayId: day._id }), Break.deleteMany({ dayId: day._id })]);
-
-  const taskIds = new Map<string, Types.ObjectId>();
-  for (const entry of entries) {
-    if (entry.kind !== "task" || taskIds.has(entry.label)) continue;
-    const found = await findTaskByTitle(entry.label);
-    if (found) {
-      taskIds.set(entry.label, found._id);
-      continue;
-    }
-    const lastOfTask = entries.filter((e) => e.label === entry.label).at(-1)!;
-    const created = await Task.create({
-      title: entry.label,
-      status: "done",
-      completedAt: lastOfTask.endedAt,
-      projectId: await matchProjectByTitle(entry.label),
-    });
-    taskIds.set(entry.label, created._id);
+  if (running) {
+    const openDay = await Day.findOne({ endedAt: null, date: { $ne: date } }).lean();
+    if (openDay) throw conflict(`End the open day (${openDay.date}) before importing a running punchclock`);
+    // Only one timer may run: stop whatever is going (it belongs to this day or none).
+    await closeOpenEntry(now);
+    await closeOpenBreak(now);
   }
+
+  const day = await upsertImportedDay(date, entries[0].startedAt, running ? null : last.endedAt);
+  await Promise.all([TimeEntry.deleteMany({ dayId: day.id }), Break.deleteMany({ dayId: day.id })]);
+
+  const taskIds = await resolveImportedTasks(entries, running ? last : null);
+
+  const runningTaskBeforeBreak =
+    running && last.kind === "break" ? entries.filter((e) => e.kind === "task").at(-1) : undefined;
 
   await Promise.all([
     TimeEntry.insertMany(
@@ -110,9 +104,65 @@ export async function importPunchclock(date: string, text: string): Promise<{ im
     Break.insertMany(
       entries
         .filter((e) => e.kind === "break")
-        .map((e) => ({ dayId: day._id, startedAt: e.startedAt, endedAt: e.endedAt })),
+        .map((e) => ({
+          dayId: day._id,
+          startedAt: e.startedAt,
+          endedAt: e.endedAt,
+          // A running break resumes the task worked on just before it.
+          resumeTaskId: e.endedAt === null && runningTaskBeforeBreak ? taskIds.get(runningTaskBeforeBreak.label) : null,
+        })),
     ),
   ]);
 
-  return { imported: entries.length };
+  return { imported: entries.length, running };
+}
+
+/**
+ * Creates or updates the imported day. `endedAt: null` keeps/makes it open;
+ * opening a day that wasn't open promotes "tomorrow" tasks, like Start day.
+ */
+async function upsertImportedDay(date: string, startedAt: Date, endedAt: Date | null) {
+  const existing = await Day.findOne({ date });
+  const wasOpen = existing ? existing.endedAt === null : false;
+
+  const day = existing ?? new Day({ date });
+  day.startedAt = startedAt;
+  // A closed import keeps an already-open day open (you're still working).
+  day.endedAt = endedAt === null || wasOpen ? null : endedAt;
+  await day.save();
+
+  if (day.endedAt === null && !wasOpen) {
+    await Task.updateMany({ bucket: "tomorrow" }, { $set: { bucket: "today" } });
+  }
+  return day;
+}
+
+/** Maps each task label to a Task id, creating missing tasks. The running task stays open. */
+async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: ParsedPunch | null) {
+  const runningLabel = runningEntry?.kind === "task" ? runningEntry.label : null;
+  const taskIds = new Map<string, Types.ObjectId>();
+
+  for (const entry of entries) {
+    if (entry.kind !== "task" || taskIds.has(entry.label)) continue;
+    const isRunning = entry.label === runningLabel;
+
+    const found = await findTaskByTitle(entry.label);
+    if (found) {
+      taskIds.set(entry.label, found._id);
+      if (isRunning) {
+        await Task.updateOne({ _id: found._id }, { $set: { status: "open", bucket: "today", completedAt: null } });
+      }
+      continue;
+    }
+
+    const lastOfTask = entries.filter((e) => e.label === entry.label).at(-1)!;
+    const created = await Task.create({
+      title: entry.label,
+      status: isRunning ? "open" : "done",
+      completedAt: isRunning ? null : lastOfTask.endedAt,
+      projectId: await matchProjectByTitle(entry.label),
+    });
+    taskIds.set(entry.label, created._id);
+  }
+  return taskIds;
 }

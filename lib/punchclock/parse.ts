@@ -7,6 +7,9 @@ import { BREAK_LABEL } from "./format";
  *   old: 17:58 - 18:12 Dev Team Scrum
  *   new: 17:58 - 18:12 (06:58 - 07:12) Dev Team Scrum
  *
+ * An end of "NOW" (or "--:--") marks the entry as still running; only the
+ * last line may be running.
+ *
  * Times are local wall times. The text has no dates, so the caller supplies
  * the local date of the first line; any time earlier than the previous one
  * rolls over to the next calendar day (shifts crossing midnight).
@@ -17,15 +20,24 @@ export type ParsedPunch = {
   kind: PunchKind;
   label: string;
   startedAt: Date;
-  endedAt: Date;
+  /** `null` = still running ("NOW"). */
+  endedAt: Date | null;
 };
 
 export type ParseError = { line: number; text: string; message: string };
 
 export type ParseResult = { entries: ParsedPunch[]; errors: ParseError[] };
 
-const LINE_PATTERN =
-  /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s*(?:\(\s*\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}\s*\)\s*)?(.+)$/;
+/** End-of-range tokens meaning "still running". */
+const OPEN = String.raw`now|--:--`;
+const TIME = String.raw`\d{1,2}:\d{2}`;
+const DASH = String.raw`\s*[-–—]\s*`;
+
+const LINE_PATTERN = new RegExp(
+  String.raw`^(\d{1,2}):(\d{2})${DASH}(?:(\d{1,2}):(\d{2})|(${OPEN}))\s*` +
+    String.raw`(?:\(\s*${TIME}${DASH}(?:${TIME}|${OPEN})\s*\)\s*)?(.+)$`,
+  "i",
+);
 
 export function isBreakLabel(label: string): boolean {
   return label.trim().toLowerCase() === BREAK_LABEL.toLowerCase();
@@ -59,10 +71,16 @@ export function parsePunchclockText(text: string, startDateKey: string, timeZone
       return;
     }
 
+    if (entries.at(-1)?.endedAt === null) {
+      errors.push({ line: lineNo, text: raw, message: "Only the last entry can end in NOW" });
+      return;
+    }
+
+    const running = Boolean(match[5]);
     const start = toMinutes(match[1], match[2]);
-    const end = toMinutes(match[3], match[4]);
-    const label = match[5].trim();
-    if (start === null || end === null) {
+    const end = running ? null : toMinutes(match[3], match[4]);
+    const label = match[6].trim();
+    if (start === null || (!running && end === null)) {
       errors.push({ line: lineNo, text: raw, message: "Invalid time" });
       return;
     }
@@ -70,9 +88,12 @@ export function parsePunchclockText(text: string, startDateKey: string, timeZone
     if (previousMinutes !== null && start < previousMinutes) dateKey = addDaysToKey(dateKey, 1);
     const startedAt = wallTimeToDate(dateKey, hhmm(start), timeZone);
 
-    if (end < start) dateKey = addDaysToKey(dateKey, 1);
-    const endedAt = wallTimeToDate(dateKey, hhmm(end), timeZone);
-    previousMinutes = end;
+    let endedAt: Date | null = null;
+    if (end !== null) {
+      if (end < start) dateKey = addDaysToKey(dateKey, 1);
+      endedAt = wallTimeToDate(dateKey, hhmm(end), timeZone);
+      previousMinutes = end;
+    }
 
     entries.push({
       line: lineNo,

@@ -61,11 +61,11 @@ export function SessionRow({ entry, settings, now, showLabel, onSave, onDelete }
       </div>
       <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{formatDuration(durationMs)}</span>
       <span className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-        <IconButton label="Edit times" onClick={() => setEditing(true)}>
+        <IconButton label="Edit times" tooltip={running ? "Change when this running timer started" : "Edit start and end times"} onClick={() => setEditing(true)}>
           <EditIcon />
         </IconButton>
         {!running && (
-          <IconButton label="Delete session" onClick={onDelete} className="hover:bg-destructive/10 hover:text-destructive">
+          <IconButton label="Delete session" tooltip="Delete this entry from the punchclock" onClick={onDelete} className="hover:bg-destructive/10 hover:text-destructive">
             <TrashIcon />
           </IconButton>
         )}
@@ -120,10 +120,10 @@ function SessionEditor({ entry, settings, showLabel, onSave, onCancel }: {
           />
         )}
         <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="ghost" onClick={onCancel}>
+          <Button size="sm" variant="ghost" onClick={onCancel} tooltip="Discard changes (Esc)">
             Cancel
           </Button>
-          <Button size="sm" type="submit">
+          <Button size="sm" type="submit" tooltip="Save. Overlapping entries are trimmed to make room.">
             Save
           </Button>
         </div>

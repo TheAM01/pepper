@@ -49,6 +49,8 @@ types/api.ts            DTOs shared between server and client
 - **Punchclock** — TimeEntries + Breaks of a day, merged chronologically. Export format:
   `[local start] - [local end] ([work start] - [work end]) [task]`, downloaded as `dd-mm-yyyy.txt`.
   Import accepts the old (`HH:mm - HH:mm task`) or new format and replaces the chosen day.
+  An end of `NOW` marks a running entry (only the last line): importing it reopens or starts
+  the day and keeps that timer/break running. Exports write `NOW` for a running entry too.
 - **Corrections** — day start/end, any session's times (including a running timer's start) and
   missed sessions/breaks are editable from Today and Punchclocks. The edited session wins:
   overlapping neighbours are trimmed, split or removed (`lib/services/timeline.service.ts`).

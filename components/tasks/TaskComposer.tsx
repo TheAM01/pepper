@@ -84,7 +84,10 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
           className="h-14 min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80"
         />
         {active && (
-          <IconButton label={expanded ? "Hide details" : "Show details"} onClick={() => setExpanded((v) => !v)}>
+          <IconButton
+            label={expanded ? "Hide details" : "Show details"}
+            tooltip={expanded ? "Hide type, project and notes" : "Add type, project and notes"}
+            onClick={() => setExpanded((v) => !v)}>
             <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
           </IconButton>
         )}
@@ -105,7 +108,7 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <DeadlinePicker selectedMs={draft.dueMs} onPick={(dueMs) => patch({ dueMs })} />
-            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending}>
+            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending} tooltip={`Add to ${bucket === "tomorrow" ? "tomorrow's" : "today's"} list (Enter)`}>
               Add task
             </Button>
           </div>

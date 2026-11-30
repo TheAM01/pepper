@@ -2,6 +2,7 @@
 
 import { mutate } from "swr";
 import { MoonIcon, SunIcon, SystemThemeIcon } from "@/components/ui/icons";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { SETTINGS_KEY, useSettings } from "@/hooks/useSettings";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/client/cn";
@@ -30,15 +31,16 @@ export function ThemeToggle({ rail }: { rail: boolean }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={cycle}
-      disabled={!settings}
-      title={`${label} — click to change`}
-      className={cn(sidebarItemClass, rail && "md:justify-center md:px-0")}
-    >
-      <Icon className="size-[18px] shrink-0" />
-      <span className={cn(rail && "md:sr-only")}>{label}</span>
-    </button>
+    <Tooltip side="right" content={`${label}. Click to switch to ${META[NEXT[theme]].label.toLowerCase()}.`}>
+      <button
+        type="button"
+        onClick={cycle}
+        disabled={!settings}
+        className={cn(sidebarItemClass, rail && "md:justify-center md:px-0")}
+      >
+        <Icon className="size-[18px] shrink-0" />
+        <span className={cn(rail && "md:sr-only")}>{label}</span>
+      </button>
+    </Tooltip>
   );
 }

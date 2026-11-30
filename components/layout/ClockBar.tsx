@@ -43,7 +43,7 @@ export function ClockBar() {
       <button
         type="button"
         aria-expanded={open}
-        aria-label="Local and work time"
+        aria-label="Local and work time. Hover to see upcoming hours"
         className="flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs shadow-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ClockIcon className="hidden size-4 text-primary sm:block" />
@@ -62,7 +62,7 @@ export function ClockBar() {
           className="absolute right-0 top-full z-40 mt-2 w-72 animate-scale-in rounded-xl border border-border bg-popover p-2 text-xs shadow-popover"
         >
           <div className="flex items-center justify-between px-2 pb-2 pt-1">
-            <span className="micro-label">Upcoming hours</span>
+            <span className="micro-label">Upcoming hours · local | work</span>
           </div>
           <ul className="max-h-80 overflow-y-auto">
             {hours.map((hour) => (

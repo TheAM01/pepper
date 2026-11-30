@@ -105,8 +105,8 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
             size="md"
             value={form.scheduleZone}
             options={[
-              { value: "local", label: "Local time" },
-              { value: "work", label: "Work time" },
+              { value: "local", label: "Local time", tooltip: "Day start/end are in your local time zone" },
+              { value: "work", label: "Work time", tooltip: "Day start/end are in your workplace's time zone" },
             ]}
             onChange={(v) => set("scheduleZone", v)}
           />
@@ -162,8 +162,8 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
             size="md"
             value={form.hourCycle}
             options={[
-              { value: "24", label: "24h" },
-              { value: "12", label: "12h" },
+              { value: "24", label: "24h", tooltip: "Show times like 18:30" },
+              { value: "12", label: "12h", tooltip: "Show times like 6:30 PM" },
             ]}
             onChange={(v) => set("hourCycle", v)}
           />
@@ -174,9 +174,9 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
             size="md"
             value={form.theme}
             options={[
-              { value: "system", label: "System" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
+              { value: "system", label: "System", tooltip: "Follow your device's light/dark setting" },
+              { value: "light", label: "Light", tooltip: "Always light" },
+              { value: "dark", label: "Dark", tooltip: "Always dark" },
             ]}
             onChange={(v) => set("theme", v)}
           />
@@ -198,7 +198,7 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
           {status.kind === "error" && status.message}
           {status.kind === "idle" && dirty && "Unsaved changes"}
         </span>
-        <Button onClick={save} disabled={!dirty || status.kind === "saving"}>
+        <Button onClick={save} disabled={!dirty || status.kind === "saving"} tooltip={dirty ? "Save all changes" : "No changes to save"}>
           {status.kind === "saving" ? "Saving…" : "Save settings"}
         </Button>
       </div>

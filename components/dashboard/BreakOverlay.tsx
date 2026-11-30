@@ -68,7 +68,15 @@ export function BreakOverlay({ data, now, timeline, onBack }: Props) {
         )}
       </div>
 
-      <Button variant="highlight" size="lg" onClick={back} disabled={pending} autoFocus className="h-12 min-w-48 text-base">
+      <Button
+        variant="highlight"
+        size="lg"
+        onClick={back}
+        disabled={pending}
+        autoFocus
+        className="h-12 min-w-48 text-base"
+        tooltip={resumeTask ? `End the break and resume “${resumeTask.title}”` : "End the break"}
+      >
         Back to work <ArrowRightIcon />
       </Button>
       {resumeTask && <p className="text-sm text-sidebar-foreground/70">Resumes “{resumeTask.title}”</p>}

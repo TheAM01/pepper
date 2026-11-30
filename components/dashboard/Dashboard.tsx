@@ -76,7 +76,7 @@ export function Dashboard() {
 function DayActions({ data, actions }: { data: DashboardDTO; actions: DashboardActions }) {
   if (!data.openDay) {
     return (
-      <Button onClick={actions.startDay}>
+      <Button onClick={actions.startDay} tooltip="Punch in: starts the day clock and moves tomorrow's tasks into today" tooltipSide="bottom">
         <PlayIcon /> <span className="hidden sm:inline">Start day</span>
       </Button>
     );
@@ -84,10 +84,16 @@ function DayActions({ data, actions }: { data: DashboardDTO; actions: DashboardA
   const endDay = () => window.confirm("End your day? Any running timer will stop.") && actions.endDay();
   return (
     <div className="flex items-center gap-2">
-      <Button variant="highlight" onClick={actions.startBreak}>
+      <Button
+        variant="highlight"
+        onClick={actions.startBreak}
+        disabled={Boolean(data.activeBreak)}
+        tooltip="Pause the running task and show the full-screen break timer"
+        tooltipSide="bottom"
+      >
         <BreakIcon /> <span className="hidden sm:inline">Take a break</span>
       </Button>
-      <Button variant="outline" onClick={endDay} aria-label="End day">
+      <Button variant="outline" onClick={endDay} aria-label="End day" tooltip="Punch out: stops any running timer and closes the day" tooltipSide="bottom">
         <StopIcon /> <span className="hidden lg:inline">End day</span>
       </Button>
     </div>

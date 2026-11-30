@@ -6,6 +6,7 @@ import { SessionRow } from "@/components/timeline/SessionRow";
 import { Badge } from "@/components/ui/Badge";
 import { Button, IconButton } from "@/components/ui/Button";
 import { fieldClass } from "@/components/ui/fields";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { CheckIcon, ChevronDownIcon, PauseIcon, PlayIcon, PlusIcon, SunriseIcon, TrashIcon } from "@/components/ui/icons";
 import type { DashboardActions } from "@/hooks/useDashboard";
 import type { TimelineActions } from "@/hooks/useTimeline";
@@ -51,7 +52,15 @@ export function TaskCard(props: Props) {
           size="icon"
           variant={running ? "default" : "outline"}
           aria-label={running ? "Pause" : "Start"}
-          title={running ? "Pause" : canTrack ? "Start" : "Start your day first"}
+          tooltip={
+            running
+              ? "Pause the timer on this task"
+              : done
+                ? "Reopen the task to track time"
+                : canTrack
+                  ? "Start the timer; any other running task is paused"
+                  : "Start your day first"
+          }
           disabled={!canTrack || done}
           onClick={() => (running ? actions.pauseTask() : actions.startTask(task.id))}
           className="rounded-full"
@@ -59,7 +68,12 @@ export function TaskCard(props: Props) {
           {running ? <PauseIcon /> : <PlayIcon />}
         </Button>
 
-        <button type="button" onClick={() => setExpanded((v) => !v)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-label={`${task.title}: ${expanded ? "collapse" : "expand"} details`}
+          className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
+        >
           <span className={cn("w-full truncate text-sm font-medium transition-colors group-hover/card:text-primary", done && "text-muted-foreground line-through")}>
             {task.title}
           </span>
@@ -73,10 +87,15 @@ export function TaskCard(props: Props) {
           )}
         </button>
 
-        <span className={cn("font-mono text-sm tabular-nums", running ? "font-semibold text-primary" : "text-muted-foreground")}>
-          {formatClock(taskTrackedMs(task, now))}
-        </span>
-        <IconButton label={expanded ? "Collapse" : "Expand"} onClick={() => setExpanded((v) => !v)}>
+        <Tooltip content="Total time tracked on this task (all days)">
+          <span className={cn("font-mono text-sm tabular-nums", running ? "font-semibold text-primary" : "text-muted-foreground")}>
+            {formatClock(taskTrackedMs(task, now))}
+          </span>
+        </Tooltip>
+        <IconButton
+          label={expanded ? "Collapse" : "Expand"}
+          tooltip={expanded ? "Hide details" : "Notes, type, project, deadline and sessions"}
+          onClick={() => setExpanded((v) => !v)}>
           <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
         </IconButton>
       </div>
@@ -132,7 +151,12 @@ function TaskDetails({ task, projects, settings, now, day, sessions, actions, ti
           <p className="text-xs text-muted-foreground">
             Due at {formatTime(new Date(task.dueAt), settings.localTimeZone, settings.hourCycle)} ·{" "}
             {formatTime(new Date(task.dueAt), settings.workTimeZone, settings.hourCycle)}
-            <button type="button" onClick={() => actions.updateTask(task.id, { dueAt: null })} className="ml-2 font-medium text-primary hover:underline">
+            <button
+              type="button"
+              onClick={() => actions.updateTask(task.id, { dueAt: null })}
+              aria-label="Clear deadline"
+              className="ml-2 font-medium text-primary hover:underline"
+            >
               Clear
             </button>
           </p>
@@ -142,15 +166,25 @@ function TaskDetails({ task, projects, settings, now, day, sessions, actions, ti
       {day && <TaskSessions task={task} day={day} settings={settings} now={now} sessions={sessions} timeline={timeline} />}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        <Button size="sm" variant={done ? "outline" : "default"} onClick={() => actions.updateTask(task.id, { status: done ? "open" : "done" })}>
+        <Button
+          size="sm"
+          variant={done ? "outline" : "default"}
+          onClick={() => actions.updateTask(task.id, { status: done ? "open" : "done" })}
+          tooltip={done ? "Mark as not done so you can keep working on it" : "Complete the task; it stays visible until your next day starts"}
+        >
           <CheckIcon /> {done ? "Reopen" : "Mark done"}
         </Button>
         {!done && (
-          <Button size="sm" variant="outline" onClick={() => actions.updateTask(task.id, { bucket: "tomorrow" })}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => actions.updateTask(task.id, { bucket: "tomorrow" })}
+            tooltip="Park it in Tomorrow; it comes back when you start your next day"
+          >
             <SunriseIcon /> Move to tomorrow
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={remove} className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
+        <Button size="sm" variant="ghost" onClick={remove} tooltip="Delete the task. Its punchclock entries are kept." className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
           <TrashIcon /> Delete
         </Button>
       </div>
@@ -174,13 +208,13 @@ function TaskSessions({ task, day, settings, now, sessions, timeline }: {
       <div className="flex items-center justify-between">
         <span className="micro-label">Sessions {day.endedAt ? "· last day" : "· today"}</span>
         {!adding && (
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-primary" onClick={() => setAdding(true)}>
+          <Button size="sm" variant="ghost" className="h-7 px-2 text-primary" onClick={() => setAdding(true)} tooltip="Record time you spent on this task but forgot to track">
             <PlusIcon /> Add session
           </Button>
         )}
       </div>
       {adding && (
-        <AddSessionForm day={day} settings={settings} taskId={task.id} onSubmit={timeline.createEntry} onCancel={() => setAdding(false)} />
+        <AddSessionForm day={day} settings={settings} fixed={{ kind: "task", taskId: task.id }} onSubmit={timeline.createEntry} onCancel={() => setAdding(false)} />
       )}
       {sessions.length ? (
         <ul className="-mx-3 space-y-0.5">

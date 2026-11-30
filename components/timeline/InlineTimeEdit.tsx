@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { IconButton } from "@/components/ui/Button";
 import { CheckIcon, CloseIcon, EditIcon } from "@/components/ui/icons";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/client/cn";
 import { formatHHmm, nearestWallTime } from "@/lib/time/zones";
 import { TimeField } from "./TimeField";
@@ -43,10 +44,10 @@ export function InlineTimeEdit({ value, timeZone, label, children, onSave, class
     return (
       <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className={cn("inline-flex items-center gap-1", className)}>
         <TimeField label={label} value={draft} onChange={setDraft} autoFocus />
-        <IconButton label="Save" type="submit" disabled={pending} className="text-primary">
+        <IconButton label="Save" tooltip="Save (Enter)" type="submit" disabled={pending} className="text-primary">
           <CheckIcon />
         </IconButton>
-        <IconButton label="Cancel" onClick={() => setEditing(false)}>
+        <IconButton label="Cancel" tooltip="Cancel (Esc)" onClick={() => setEditing(false)}>
           <CloseIcon />
         </IconButton>
       </form>
@@ -56,15 +57,16 @@ export function InlineTimeEdit({ value, timeZone, label, children, onSave, class
   return (
     <span className={cn("group/time inline-flex items-center gap-1", className)}>
       {children}
-      <button
-        type="button"
-        onClick={open}
-        aria-label={`Edit ${label.toLowerCase()}`}
-        title={`Edit ${label.toLowerCase()}`}
-        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-      >
-        <EditIcon className="size-3.5" />
-      </button>
+      <Tooltip content={`Edit ${label.toLowerCase()}: the punchclock updates to match`}>
+        <button
+          type="button"
+          onClick={open}
+          aria-label={`Edit ${label.toLowerCase()}`}
+          className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+        >
+          <EditIcon className="size-3.5" />
+        </button>
+      </Tooltip>
     </span>
   );
 }

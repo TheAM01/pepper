@@ -12,8 +12,8 @@ import { TimeField } from "./TimeField";
 type Props = {
   day: DayDTO;
   settings: SettingsDTO;
-  /** Fixed task (task card) — or omit and pass `tasks` to pick one. */
-  taskId?: string;
+  /** Lock the form to one task or to breaks — or omit and pass `tasks` to pick. */
+  fixed?: { kind: "task"; taskId: string } | { kind: "break" };
   tasks?: TaskOptionDTO[];
   onSubmit: (input: EntryCreate) => Promise<boolean>;
   onCancel: () => void;
@@ -27,10 +27,12 @@ const LEAD_MS = 6 * HOUR;
  * the day: start is the first matching time after (day start − 6h), end the
  * first after start — so shifts that cross midnight just work.
  */
-export function AddSessionForm({ day, settings, taskId, tasks, onSubmit, onCancel }: Props) {
+export function AddSessionForm({ day, settings, fixed, tasks, onSubmit, onCancel }: Props) {
   const tz = settings.localTimeZone;
   const suggested = formatHHmm(new Date(), tz);
-  const [kind, setKind] = useState<PunchKind>("task");
+  const [pickedKind, setKind] = useState<PunchKind>("task");
+  const kind = fixed?.kind ?? pickedKind;
+  const taskId = fixed?.kind === "task" ? fixed.taskId : undefined;
   const [pickedTask, setPickedTask] = useState(tasks?.[0]?.id ?? "");
   const [start, setStart] = useState(suggested);
   const [end, setEnd] = useState(suggested);
@@ -58,7 +60,7 @@ export function AddSessionForm({ day, settings, taskId, tasks, onSubmit, onCance
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="flex animate-fade-in flex-wrap items-center gap-2 rounded-lg border border-dashed border-ring/50 bg-accent/30 p-2"
     >
-      {!taskId && (
+      {!fixed && (
         <>
           <Select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value as PunchKind)} className="h-8 w-auto text-sm">
             <option value="task">Task</option>
@@ -77,15 +79,20 @@ export function AddSessionForm({ day, settings, taskId, tasks, onSubmit, onCance
           )}
         </>
       )}
-      <TimeField label="Start (local)" value={start} onChange={setStart} autoFocus={Boolean(taskId)} />
+      <TimeField label="Start (local)" value={start} onChange={setStart} autoFocus={Boolean(fixed)} />
       <span className="text-muted-foreground">–</span>
       <TimeField label="End (local)" value={end} onChange={setEnd} />
       <div className="ml-auto flex gap-1.5">
-        <Button size="sm" variant="ghost" onClick={onCancel}>
+        <Button size="sm" variant="ghost" onClick={onCancel} tooltip="Discard (Esc)">
           Cancel
         </Button>
-        <Button size="sm" type="submit" disabled={pending || (kind === "task" && !taskId && !pickedTask)}>
-          Add session
+        <Button
+          size="sm"
+          type="submit"
+          disabled={pending || (kind === "task" && !taskId && !pickedTask)}
+          tooltip="Save this session. Anything it overlaps is trimmed to make room."
+        >
+          {kind === "break" ? "Add break" : "Add session"}
         </Button>
       </div>
     </form>

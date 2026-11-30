@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/states";
 import type { DashboardActions } from "@/hooks/useDashboard";
 import type { TimelineActions } from "@/hooks/useTimeline";
 import type { DashboardDTO } from "@/types/api";
+import { BreakCard } from "./BreakCard";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
 
@@ -45,6 +46,19 @@ export function TaskList({ data, now, actions, timeline }: Props) {
           </ul>
         ) : (
           <EmptyState icon={<TasksIcon />} title="No tasks yet" description="Add what you're working on below." className="py-10" />
+        )}
+        {day && (
+          <ul>
+            <BreakCard
+              day={day}
+              breaks={data.entries.filter((e) => e.kind === "break")}
+              settings={data.settings}
+              now={now}
+              canStart={dayOpen && !data.activeBreak}
+              onStartBreak={actions.startBreak}
+              timeline={timeline}
+            />
+          </ul>
         )}
         <TaskComposer projects={data.projects} onCreate={actions.createTask} />
       </CardContent>

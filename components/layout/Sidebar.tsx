@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { IconButton } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { CloseIcon, CollapseIcon, ExpandIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/client/cn";
 import { isActive, NAV, sidebarItemClass, type NavItem } from "./nav";
@@ -70,15 +71,16 @@ export function Sidebar() {
         <div className={cn("flex shrink-0 flex-col gap-1 border-t border-sidebar-border p-3", rail && "md:items-center")}>
           <ThemeToggle rail={rail} />
           <LogoutButton rail={rail} />
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn(sidebarItemClass, "hidden md:flex", rail && "justify-center px-0")}
-          >
-            {collapsed ? <ExpandIcon className="size-[18px]" /> : <CollapseIcon className="size-[18px]" />}
-            <span className={cn(rail && "sr-only")}>{collapsed ? "Expand" : "Collapse"}</span>
-          </button>
+          <Tooltip side="right" content={collapsed ? "Expand the sidebar to show labels" : "Collapse the sidebar to icons only"}>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              className={cn(sidebarItemClass, "hidden md:flex", rail && "justify-center px-0")}
+            >
+              {collapsed ? <ExpandIcon className="size-[18px]" /> : <CollapseIcon className="size-[18px]" />}
+              <span className={cn(rail && "sr-only")}>{collapsed ? "Expand" : "Collapse"}</span>
+            </button>
+          </Tooltip>
         </div>
       </aside>
     </>
@@ -88,19 +90,32 @@ export function Sidebar() {
 function NavLink({ item, active, rail }: { item: NavItem; active: boolean; rail: boolean }) {
   const Icon = item.icon;
   return (
-    <Link
-      href={item.href}
-      title={rail ? item.label : undefined}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        sidebarItemClass,
-        active && "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent",
-        rail && "md:justify-center md:px-0",
-      )}
+    <Tooltip
+      side="right"
+      content={
+        rail ? (
+          <>
+            <span className="block font-semibold">{item.label}</span>
+            {item.description}
+          </>
+        ) : (
+          item.description
+        )
+      }
     >
-      {active && <span className="absolute left-0 h-5 w-1 rounded-full bg-highlight" aria-hidden />}
-      <Icon className={cn("size-[18px] shrink-0", active && "text-sidebar-primary")} />
-      <span className={cn(rail && "md:sr-only")}>{item.label}</span>
-    </Link>
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          sidebarItemClass,
+          active && "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent",
+          rail && "md:justify-center md:px-0",
+        )}
+      >
+        {active && <span className="absolute left-0 h-5 w-1 rounded-full bg-highlight" aria-hidden />}
+        <Icon className={cn("size-[18px] shrink-0", active && "text-sidebar-primary")} />
+        <span className={cn(rail && "md:sr-only")}>{item.label}</span>
+      </Link>
+    </Tooltip>
   );
 }

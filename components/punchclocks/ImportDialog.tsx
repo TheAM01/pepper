@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/states";
 import { Field, Input, Textarea } from "@/components/ui/fields";
 import { Modal } from "@/components/ui/Modal";
+import { mutate } from "swr";
+import { DASHBOARD_KEY } from "@/hooks/useDashboard";
 import { api } from "@/lib/client/api";
 import { formatPunchLine } from "@/lib/punchclock/format";
 import { parsePunchclockText } from "@/lib/punchclock/parse";
@@ -19,7 +21,7 @@ type Props = {
   onImported: (date: string) => void;
 };
 
-const EXAMPLE = "17:58 - 18:12 Dev Team Scrum\n18:12 - 18:40 PL Blog migration\n19:01 - 19:21 Break";
+const EXAMPLE = "17:58 - 18:12 Dev Team Scrum\n18:12 - 18:40 PL Blog migration\n19:01 - 19:21 Break\n19:21 - NOW PL Blog migration";
 
 /**
  * Paste old-format ("HH:mm - HH:mm Task") text, pick the local date the
@@ -37,6 +39,7 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
   );
   const replaces = existingDates.has(date);
   const canImport = preview && preview.entries.length > 0 && preview.errors.length === 0;
+  const running = preview?.entries.at(-1)?.endedAt === null;
 
   const submit = async () => {
     if (!canImport) return;
@@ -45,6 +48,7 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
     setError(null);
     try {
       await api.post("/api/punchclocks/import", { date, text });
+      await mutate(DASHBOARD_KEY);
       setText("");
       onImported(date);
     } catch (e) {
@@ -55,7 +59,7 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
   };
 
   return (
-    <Modal open={open} title="Import punchclock" description="Paste the old or new format; it replaces the chosen day." onClose={onClose}>
+    <Modal open={open} title="Import punchclock" description="Paste the old or new format; it replaces the chosen day. End the last line with NOW if it's still going." onClose={onClose}>
       <div className="flex flex-col gap-4">
         <Field label="Local date the shift started" hint="Times after midnight roll over to the next date automatically.">
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-48" />
@@ -86,7 +90,7 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
                     taskId: null,
                     label: entry.label,
                     startedAt: entry.startedAt.toISOString(),
-                    endedAt: entry.endedAt.toISOString(),
+                    endedAt: entry.endedAt?.toISOString() ?? null,
                   },
                   settings,
                 )}
@@ -100,8 +104,13 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
             {replaces ? `Replaces existing entries on ${formatDateKey(date)}.` : "Creates a new day."}
+            {running && " The last entry is running: the day continues and its timer keeps going."}
           </span>
-          <Button onClick={submit} disabled={!canImport || pending}>
+          <Button
+            onClick={submit}
+            disabled={!canImport || pending}
+            tooltip={canImport ? `Replace ${formatDateKey(date)} with these entries` : "Paste valid punchclock lines first"}
+          >
             {pending ? "Importing…" : `Import ${preview?.entries.length ?? 0} entries`}
           </Button>
         </div>

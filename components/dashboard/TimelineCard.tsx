@@ -27,7 +27,7 @@ export function TimelineCard({ data, now, timeline }: Props) {
         title={data.openDay ? "Today's punchclock" : "Last day's punchclock"}
         description="Fix a late start or a forgotten timer — overlapping sessions are trimmed."
         action={
-          <Button size="sm" variant="outline" onClick={() => setAdding(true)} disabled={adding}>
+          <Button size="sm" variant="outline" onClick={() => setAdding(true)} disabled={adding} tooltip="Add a task session or break you forgot to track">
             <PlusIcon /> Add
           </Button>
         }

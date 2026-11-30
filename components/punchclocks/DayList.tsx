@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/client/cn";
 import { formatDuration } from "@/lib/time/duration";
 import { formatDateKey } from "@/lib/time/zones";
@@ -31,9 +32,15 @@ export function DayList({ days, selected, onSelect }: Props) {
                 <span className="flex min-w-0 items-center gap-2">
                   <span className={cn("size-2 shrink-0 rounded-full", active ? "bg-primary" : "bg-chart-2")} aria-hidden />
                   <span className="truncate font-medium">{formatDateKey(day.date)}</span>
-                  {!day.endedAt && <Badge variant="highlight" className="px-2 py-0 text-[10px]">Open</Badge>}
+                  {!day.endedAt && (
+                    <Tooltip content="This day is still running">
+                      <Badge variant="highlight" className="px-2 py-0 text-[10px]">Open</Badge>
+                    </Tooltip>
+                  )}
                 </span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">{formatDuration(day.workMs)}</span>
+                <Tooltip content={`Worked ${formatDuration(day.workMs)} · breaks ${formatDuration(day.breakMs)} · ${day.entryCount} entries`}>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{formatDuration(day.workMs)}</span>
+                </Tooltip>
               </span>
               <span className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <span

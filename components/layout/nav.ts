@@ -1,21 +1,21 @@
 import type { LucideIcon } from "lucide-react";
 import { ClockIcon, ProjectsIcon, SettingsIcon, TodayIcon } from "@/components/ui/icons";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = { href: string; label: string; description: string; icon: LucideIcon };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
   {
     label: "Workspace",
     items: [
-      { href: "/app", label: "Today", icon: TodayIcon },
-      { href: "/app/punchclocks", label: "Punchclocks", icon: ClockIcon },
-      { href: "/app/projects", label: "Projects", icon: ProjectsIcon },
+      { href: "/app", label: "Today", description: "Dashboard: start your day, track tasks, take breaks", icon: TodayIcon },
+      { href: "/app/punchclocks", label: "Punchclocks", description: "History of every day: edit, export or import punchclocks", icon: ClockIcon },
+      { href: "/app/projects", label: "Projects", description: "Manage project codes used to tag tasks", icon: ProjectsIcon },
     ],
   },
   {
     label: "Account",
-    items: [{ href: "/app/settings", label: "Settings", icon: SettingsIcon }],
+    items: [{ href: "/app/settings", label: "Settings", description: "Time zones, schedule, targets, pay days and preferences", icon: SettingsIcon }],
   },
 ];
 

@@ -2,7 +2,8 @@ import type { PunchEntryDTO, SettingsDTO } from "@/types/api";
 import { formatHHmm } from "@/lib/time/zones";
 
 export const BREAK_LABEL = "Break";
-const OPEN_END = "--:--";
+/** End marker for a running entry; the importer reads it back as "still running". */
+export const OPEN_END = "NOW";
 
 type ZoneSettings = Pick<SettingsDTO, "localTimeZone" | "workTimeZone">;
 

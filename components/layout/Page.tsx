@@ -15,7 +15,7 @@ export function PageHeader({ title, description, children }: PageHeaderProps) {
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex h-full max-w-[1600px] items-center gap-3 px-4 md:px-8">
-        <IconButton label="Open menu" onClick={() => setMobileOpen(true)} className="-ml-2 md:hidden">
+        <IconButton label="Open menu" tooltip="Open navigation" tooltipSide="bottom" onClick={() => setMobileOpen(true)} className="-ml-2 md:hidden">
           <MenuIcon />
         </IconButton>
         <div className="min-w-0 flex-1">

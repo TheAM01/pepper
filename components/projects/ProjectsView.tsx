@@ -53,7 +53,7 @@ export function ProjectsView() {
             <form onSubmit={create} className="flex flex-wrap gap-2">
               <Input name="code" placeholder="Code" required maxLength={12} className="w-28 font-mono uppercase" />
               <Input name="name" placeholder="Name" required maxLength={80} className="min-w-48 flex-1" />
-              <Button type="submit">
+              <Button type="submit" tooltip="Create the project">
                 <PlusIcon /> Add
               </Button>
             </form>
@@ -107,8 +107,8 @@ function ProjectRow({ project, dot, onSave, onDelete }: RowProps) {
       <li className="flex flex-wrap items-center gap-2 bg-accent/30 px-5 py-3">
         <Input value={code} onChange={(e) => setCode(e.target.value)} className="h-8 w-28 font-mono" aria-label="Code" autoFocus />
         <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-48 flex-1" aria-label="Name" />
-        <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-        <Button size="sm" onClick={async () => (await onSave({ code, name })) && setEditing(false)}>Save</Button>
+        <Button size="sm" variant="ghost" onClick={() => setEditing(false)} tooltip="Discard changes">Cancel</Button>
+        <Button size="sm" onClick={async () => (await onSave({ code, name })) && setEditing(false)} tooltip="Save code and name">Save</Button>
       </li>
     );
   }
@@ -120,13 +120,18 @@ function ProjectRow({ project, dot, onSave, onDelete }: RowProps) {
       <span className="min-w-0 flex-1 truncate text-sm">{project.name}</span>
       {project.archived && <Badge variant="outline">Archived</Badge>}
       <span className="flex gap-1">
-        <Button size="sm" variant="ghost" onClick={() => onSave({ archived: !project.archived })}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => onSave({ archived: !project.archived })}
+          tooltip={project.archived ? "Show it in project pickers again" : "Hide from project pickers; existing tags stay"}
+        >
           {project.archived ? "Unarchive" : "Archive"}
         </Button>
-        <IconButton label="Edit" onClick={() => setEditing(true)}>
+        <IconButton label="Edit" tooltip="Rename or change the code" onClick={() => setEditing(true)}>
           <EditIcon />
         </IconButton>
-        <IconButton label="Delete" onClick={onDelete} className="hover:bg-destructive/10 hover:text-destructive">
+        <IconButton label="Delete" tooltip="Delete the project; tasks lose this tag" onClick={onDelete} className="hover:bg-destructive/10 hover:text-destructive">
           <TrashIcon />
         </IconButton>
       </span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/client/cn";
 
@@ -50,10 +51,12 @@ export function Scratchpad({ initial }: { initial: string }) {
       <CardHeader
         title="Notes"
         action={
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className={cn("size-1.5 rounded-full", STATUS[status].dot)} aria-hidden />
-            {STATUS[status].label}
-          </span>
+          <Tooltip content="Notes save automatically as you type and are kept across days">
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className={cn("size-1.5 rounded-full", STATUS[status].dot)} aria-hidden />
+              {STATUS[status].label}
+            </span>
+          </Tooltip>
         }
       />
       <textarea

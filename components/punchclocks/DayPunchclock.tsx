@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { ClockIcon, CopyIcon, DownloadIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/states";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useNow } from "@/hooks/useNow";
 import { useTimeline } from "@/hooks/useTimeline";
 import { api, fetcher } from "@/lib/client/api";
@@ -82,13 +83,15 @@ export function DayPunchclock({ date, settings, onDeleted }: Props) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={copy} disabled={!data.entries.length}>
+          <Button size="sm" variant="outline" onClick={copy} disabled={!data.entries.length} tooltip="Copy this punchclock as text, in the local (work) format">
             <CopyIcon /> {copied ? "Copied" : "Copy"}
           </Button>
-          <a href={`/api/punchclocks/${date}/export`} download={`${dateKeyToDMY(date)}.txt`} className={cn(buttonVariants({ size: "sm" }))}>
-            <DownloadIcon /> Export .txt
-          </a>
-          <Button size="sm" variant="ghost" onClick={deleteDay} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+          <Tooltip content={`Download as ${dateKeyToDMY(date)}.txt`}>
+            <a href={`/api/punchclocks/${date}/export`} download={`${dateKeyToDMY(date)}.txt`} className={cn(buttonVariants({ size: "sm" }))}>
+              <DownloadIcon /> Export .txt
+            </a>
+          </Tooltip>
+          <Button size="sm" variant="ghost" onClick={deleteDay} tooltip="Delete this day and all its entries. Tasks are kept." className="text-destructive hover:bg-destructive/10 hover:text-destructive">
             <TrashIcon /> Delete day
           </Button>
         </div>
@@ -111,7 +114,7 @@ export function DayPunchclock({ date, settings, onDeleted }: Props) {
         <div className="flex items-center justify-between">
           <span className="micro-label">Sessions</span>
           {!adding && (
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-primary" onClick={() => setAdding(true)}>
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-primary" onClick={() => setAdding(true)} tooltip="Add a task session or break you forgot to track">
               <PlusIcon /> Add session or break
             </Button>
           )}

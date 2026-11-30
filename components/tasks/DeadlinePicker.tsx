@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { fieldClass } from "@/components/ui/fields";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/client/cn";
 import { HOUR, parseDurationInput } from "@/lib/time/duration";
 
@@ -35,17 +36,18 @@ export function DeadlinePicker({ selectedMs, onPick }: Props) {
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="mr-1 text-xs font-medium text-muted-foreground">Due in</span>
       {PRESETS.map((preset) => (
-        <button
-          key={preset.label}
-          type="button"
-          onClick={() => {
-            setCustomOpen(false);
-            onPick(preset.ms);
-          }}
-          className={cn(chip, selectedMs === preset.ms ? chipActive : chipIdle)}
-        >
-          {preset.label}
-        </button>
+        <Tooltip key={preset.label} content={`Due ${preset.label.replace("h", preset.ms === HOUR ? " hour" : " hours")} from now`}>
+          <button
+            type="button"
+            onClick={() => {
+              setCustomOpen(false);
+              onPick(preset.ms);
+            }}
+            className={cn(chip, selectedMs === preset.ms ? chipActive : chipIdle)}
+          >
+            {preset.label}
+          </button>
+        </Tooltip>
       ))}
 
       {customOpen ? (
@@ -69,15 +71,19 @@ export function DeadlinePicker({ selectedMs, onPick }: Props) {
           className={cn(fieldClass, "h-7 w-28 rounded-full px-3 text-xs")}
         />
       ) : (
-        <button type="button" onClick={() => setCustomOpen(true)} className={cn(chip, selectedMs && !isPreset ? chipActive : chipIdle)}>
-          Custom
-        </button>
+        <Tooltip content="Type any duration, e.g. 45m, 1h30 or 2:15">
+          <button type="button" onClick={() => setCustomOpen(true)} className={cn(chip, selectedMs && !isPreset ? chipActive : chipIdle)}>
+            Custom
+          </button>
+        </Tooltip>
       )}
 
       {selectedMs !== undefined && selectedMs !== null && (
-        <button type="button" onClick={() => onPick(null)} className={cn(chip, "border-transparent text-muted-foreground hover:text-foreground")}>
-          None
-        </button>
+        <Tooltip content="Remove the deadline">
+          <button type="button" onClick={() => onPick(null)} className={cn(chip, "border-transparent text-muted-foreground hover:text-foreground")}>
+            None
+          </button>
+        </Tooltip>
       )}
     </div>
   );

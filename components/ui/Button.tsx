@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/client/cn";
+import { MaybeTooltip, type TooltipSide } from "./Tooltip";
 
 export const buttonVariants = cva(
   [
@@ -31,13 +32,22 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonVariants> & {
+    /** Hover/focus explanation of what the button does. */
+    tooltip?: ReactNode;
+    tooltipSide?: TooltipSide;
+  };
 
-export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+export function Button({ variant, size, className, type = "button", tooltip, tooltipSide, ...props }: ButtonProps) {
+  return (
+    <MaybeTooltip content={tooltip} side={tooltipSide}>
+      <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+    </MaybeTooltip>
+  );
 }
 
-/** Icon-only button; `label` is required for accessibility and shown as a tooltip. */
-export function IconButton({ label, size = "icon-sm", variant = "ghost", ...props }: ButtonProps & { label: string }) {
-  return <Button aria-label={label} title={label} size={size} variant={variant} {...props} />;
+/** Icon-only button; `label` is required for accessibility and is the default tooltip. */
+export function IconButton({ label, tooltip, size = "icon-sm", variant = "ghost", ...props }: ButtonProps & { label: string }) {
+  return <Button aria-label={label} tooltip={tooltip ?? label} size={size} variant={variant} {...props} />;
 }
