@@ -11,6 +11,7 @@ import { formatDuration, MINUTE } from "@/lib/time/duration";
 import type { DashboardDTO, PunchEntryDTO } from "@/types/api";
 import { BreakRow } from "./BreakRow";
 import { chronologicalItems } from "./order";
+import { SegmentRow } from "./SegmentRow";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
 
@@ -41,6 +42,18 @@ export function TaskList({ data, now, actions, timeline }: Props) {
             {items.map((item) =>
               item.kind === "break" ? (
                 <BreakRow key={`break-${item.entry.id}`} entry={item.entry} settings={data.settings} now={now} timeline={timeline} />
+              ) : item.kind === "segment" ? (
+                <SegmentRow
+                  key={`segment-${item.key}`}
+                  task={item.task}
+                  label={item.label}
+                  sessions={item.sessions}
+                  settings={data.settings}
+                  now={now}
+                  canTrack={dayOpen}
+                  actions={actions}
+                  timeline={timeline}
+                />
               ) : (
                 <TaskCard
                   key={item.task.id}
