@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { dayHref } from "@/components/dashboard/DayNav";
 import useSWR, { mutate } from "swr";
 import { ZonedTime } from "@/components/dashboard/ZonedTime";
 import { AddSessionForm } from "@/components/timeline/AddSessionForm";
@@ -8,7 +10,7 @@ import { InlineTimeEdit } from "@/components/timeline/InlineTimeEdit";
 import { SessionRow } from "@/components/timeline/SessionRow";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
-import { ClockIcon, CopyIcon, DownloadIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
+import { ClockIcon, CopyIcon, DownloadIcon, PlusIcon, TodayIcon, TrashIcon } from "@/components/ui/icons";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/states";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { DASHBOARD_KEY } from "@/hooks/useDashboard";
@@ -94,6 +96,11 @@ export function DayPunchclock({ date, settings, onDeleted, onDeleteFailed }: Pro
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Tooltip content="Open this day on the Today page: tasks, breaks and summary as they were">
+            <Link href={dayHref(date)} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+              <TodayIcon /> Open day
+            </Link>
+          </Tooltip>
           <Button size="sm" variant="outline" onClick={copy} disabled={!data.entries.length} tooltip="Copy this punchclock as text, in the local (work) format">
             <CopyIcon /> {copied ? "Copied" : "Copy"}
           </Button>

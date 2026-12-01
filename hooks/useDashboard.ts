@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as globalMutate } from "swr";
 import { api, fetcher } from "@/lib/client/api";
 import { optimistic } from "@/lib/client/optimistic";
 import type { TaskCreate, TaskUpdate } from "@/lib/validation/schemas";
 import type { DashboardDTO } from "@/types/api";
 
 export const DASHBOARD_KEY = "/api/dashboard";
+
+/** A past day opened on the Today page (`/api/days/YYYY-MM-DD`). */
+const isDayView = (key: unknown) => typeof key === "string" && /^\/api\/days\/\d{4}-\d{2}-\d{2}$/.test(key);
 
 type Update = (current: DashboardDTO) => DashboardDTO;
 
@@ -43,6 +46,9 @@ export function useDashboard() {
         setError(e instanceof Error ? e.message : "Something went wrong");
         await mutate();
         return false;
+      } finally {
+        // Task edits also show on any past day being viewed.
+        void globalMutate(isDayView);
       }
     },
     [mutate],

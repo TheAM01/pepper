@@ -40,6 +40,8 @@ export type SettingsDTO = {
   hourCycle: HourCycle;
   theme: Theme;
   autoResumeAfterBreak: boolean;
+  /** Task created and started automatically on Start day ("" = off). */
+  startDayTask: string;
 };
 
 export type ProjectDTO = {
@@ -114,9 +116,16 @@ export type DashboardDTO = {
   activeEntryStartedAt: ISODate | null;
   activeBreak: BreakDTO | null;
   totals: DayTotals;
-  /** Punchclock of the open day (or the last day when none is open). */
+  /** Punchclock of the open day (empty when no day is open). */
   entries: PunchEntryDTO[];
   note: string;
+};
+
+/** One day as it was, for viewing a past day on the Today page. */
+export type DayViewDTO = {
+  day: DayDTO & DayTotals;
+  entries: PunchEntryDTO[];
+  tasks: TaskDTO[];
 };
 
 export type DaySummaryDTO = DayDTO & DayTotals & { entryCount: number };

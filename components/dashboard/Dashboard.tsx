@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { PageBody, PageHeader } from "@/components/layout/Page";
 import { TaskList } from "@/components/tasks/TaskList";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +14,8 @@ import { computeDayMetrics } from "@/lib/metrics";
 import { dateKeyIn, formatDateKey } from "@/lib/time/zones";
 import type { DashboardDTO } from "@/types/api";
 import { BreakOverlay } from "./BreakOverlay";
+import { DayNav } from "./DayNav";
+import { DayView } from "./DayView";
 import { MetricsGrid } from "./MetricsGrid";
 import { PaydayCard } from "./PaydayCard";
 import { Scratchpad } from "./Scratchpad";
@@ -26,19 +29,28 @@ export function Dashboard() {
   const timeline = useTimeline();
   const now = useNow();
 
-  const description = data && now ? formatDateKey(dateKeyIn(now, data.settings.localTimeZone)) : undefined;
+  const today = data && now ? dateKeyIn(now, data.settings.localTimeZone) : null;
+  // `?date=` opens a past day as it was; the open day itself is always the live view.
+  const requested = useSearchParams().get("date");
+  const viewing = requested && data && requested !== data.openDay?.date ? requested : null;
   const toast = actionError ?? timeline.error;
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Today" description={description}>
-        {data && <DayActions data={data} actions={actions} />}
+      <PageHeader
+        title={viewing ? formatDateKey(viewing) : "Today"}
+        description={viewing ? "A past day, as it was" : today ? formatDateKey(today) : undefined}
+      >
+        {data && today && <DayNav viewing={viewing} openDate={data.openDay?.date ?? null} today={today} />}
+        {data && !viewing && <DayActions data={data} actions={actions} />}
       </PageHeader>
       <PageBody width="wide">
         {error && !data ? (
           <ErrorNote>Could not load the dashboard: {error.message}</ErrorNote>
         ) : !data || !now ? (
           <Loading />
+        ) : viewing ? (
+          <DayView key={viewing} date={viewing} data={data} now={now} actions={actions} timeline={timeline} />
         ) : (
           <div className="space-y-8">
             <StatusCard data={data} now={now} timeline={timeline} />
@@ -95,7 +107,7 @@ function DayActions({ data, actions }: { data: DashboardDTO; actions: DashboardA
       >
         <BreakIcon /> <span className="hidden sm:inline">Take a break</span>
       </Button>
-      <Button variant="outline" onClick={endDay} aria-label="End day" tooltip="Punch out: stops any running timer, closes the day and moves unfinished tasks to To do" tooltipSide="bottom">
+      <Button variant="outline" onClick={endDay} aria-label="End day" tooltip="Punch out: stops any running timer, closes the day and clears today's list" tooltipSide="bottom">
         <StopIcon /> <span className="hidden lg:inline">End day</span>
       </Button>
     </div>

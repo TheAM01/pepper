@@ -66,26 +66,29 @@ export const optimistic = {
   startDay(d: Dashboard, now = new Date()): Dashboard {
     if (d.openDay) return d;
     const date = dateKeyIn(now, d.settings.localTimeZone);
-    return {
+    const started: Dashboard = {
       ...d,
       openDay: { id: tempId("day"), date, startedAt: iso(now), endedAt: null },
       tasks: [],
       entries: [],
       totals: { workMs: 0, breakMs: 0 },
     };
+    // A new day starts the start-of-day task (e.g. the scrum) right away.
+    const title = d.settings.startDayTask.trim();
+    if (!title || d.lastDay?.date === date) return started;
+    const withTask = optimistic.createTask(started, { title }, now);
+    return optimistic.startTask(withTask, withTask.tasks.at(-1)!.id, now);
   },
 
   endDay(d: Dashboard, now = new Date()): Dashboard {
     if (!d.openDay) return d;
     const stopped = stopTimers(d, now);
-    const unfinished = stopped.tasks.filter((t) => t.status === "open").map((t) => ({ ...t, bucket: "tomorrow" as const }));
     return {
       ...stopped,
       lastDay: { ...stopped.openDay!, endedAt: iso(now), ...stopped.totals },
       openDay: null,
       tasks: [],
       entries: [],
-      tomorrow: [...stopped.tomorrow, ...unfinished],
       totals: { workMs: 0, breakMs: 0 },
     };
   },

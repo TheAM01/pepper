@@ -8,27 +8,40 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import type { DashboardActions } from "@/hooks/useDashboard";
 import type { TimelineActions } from "@/hooks/useTimeline";
 import { formatDuration, MINUTE } from "@/lib/time/duration";
-import type { DashboardDTO, PunchEntryDTO } from "@/types/api";
+import type { DashboardDTO, DayDTO, PunchEntryDTO } from "@/types/api";
 import { BreakRow } from "./BreakRow";
 import { chronologicalItems } from "./order";
 import { SegmentRow } from "./SegmentRow";
 import { TaskCard } from "./TaskCard";
 import { TaskComposer } from "./TaskComposer";
 
-type Props = { data: DashboardDTO; now: Date | null; actions: DashboardActions; timeline: TimelineActions };
+type Props = {
+  data: DashboardDTO;
+  now: Date | null;
+  actions: DashboardActions;
+  timeline: TimelineActions;
+  /** A past day being looked at: no timers and no new tasks, sessions still editable. */
+  viewDay?: DayDTO;
+};
 
 /** Tasks and breaks in the order they happened, then tasks not started yet. */
-export function TaskList({ data, now, actions, timeline }: Props) {
-  const dayOpen = Boolean(data.openDay);
+export function TaskList({ data, now, actions, timeline, viewDay }: Props) {
+  const dayOpen = !viewDay && Boolean(data.openDay);
   const openCount = data.tasks.filter((t) => t.status === "open").length;
-  const day = data.openDay;
+  const day = viewDay ?? data.openDay;
   const items = chronologicalItems(data.tasks, data.entries);
 
   return (
     <Card>
       <CardHeader
         title="Tasks"
-        description={dayOpen ? "In the order you worked on them. Press play to track time." : "Start your day to begin a fresh list."}
+        description={
+          viewDay
+            ? "In the order you worked on them that day."
+            : dayOpen
+              ? "In the order you worked on them. Press play to track time."
+              : "Start your day to begin a fresh list."
+        }
         action={
           <>
             <BreakSummary breaks={data.entries.filter((e) => e.kind === "break")} optimalMinutes={data.settings.optimalBreakMinutes} now={now} />
@@ -72,9 +85,14 @@ export function TaskList({ data, now, actions, timeline }: Props) {
             )}
           </ul>
         ) : (
-          <EmptyState icon={<TasksIcon />} title="No tasks yet" description="Add what you're working on below." className="py-10" />
+          <EmptyState
+            icon={<TasksIcon />}
+            title={viewDay ? "No tasks that day" : "No tasks yet"}
+            description={viewDay ? undefined : "Add what you're working on below."}
+            className="py-10"
+          />
         )}
-        <TaskComposer projects={data.projects} onCreate={actions.createTask} />
+        {!viewDay && <TaskComposer projects={data.projects} onCreate={actions.createTask} />}
       </CardContent>
     </Card>
   );

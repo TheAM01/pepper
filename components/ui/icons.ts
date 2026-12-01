@@ -5,9 +5,9 @@
 export {
   ArrowRight as ArrowRightIcon,
   CalendarDays as CalendarIcon,
-  ChartPie as SummaryIcon,
   Check as CheckIcon,
   ChevronDown as ChevronDownIcon,
+  ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   ChevronsLeft as CollapseIcon,
   ChevronsRight as ExpandIcon,

@@ -42,7 +42,12 @@ types/api.ts            DTOs shared between server and client
 ### Domain rules
 
 - **Day** — opened by *Start day*, closed by *End day*. Keyed by the **local date at start**
-  (a shift crossing midnight stays on one day). Ending a day moves unfinished tasks to To do; the next day starts with a clean list.
+  (a shift crossing midnight stays on one day). Ending a day keeps its tasks with that day; the next day starts with a clean list.
+- **Start-of-day task** — Start day on a new date creates the task named in Settings (default
+  "Dev Team Scrum") and starts its timer. Leave the setting empty to turn it off.
+- **Past days** — `/app?date=YYYY-MM-DD` (the day arrows/date picker in the Today header, or
+  *Open day* on Punchclocks) shows a day as it was: tasks, breaks, punchclock and summary.
+  The Summary card's *Copy* gives `Task - 1h 05m` lines in the order tasks were worked on.
 - **Task** — `bucket: today | tomorrow` (shown as To do), `dayId` (the day a today task is on), `status: open | done`. To do is never emptied automatically; move tasks into today yourself.
 - **TimeEntry / Break** — one punchclock line each. At most one is running at a time
   (starting a task pauses the other; a break pauses the task and *Back* resumes it if enabled).

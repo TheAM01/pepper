@@ -1,23 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { IconChip } from "@/components/ui/IconChip";
-import { SummaryIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { totalsByTaskName } from "@/lib/punchclock/summary";
+import { formatSummary, totalsByTaskName } from "@/lib/punchclock/summary";
 import { formatDuration } from "@/lib/time/duration";
 import type { PunchEntryDTO } from "@/types/api";
 
-/** Time spent per task today, with same-named tasks summed together. */
+/** Time spent per task in a day, same-named tasks summed, in the order they were worked on. */
 export function TaskSummary({ entries, now }: { entries: PunchEntryDTO[]; now: Date }) {
+  const [copied, setCopied] = useState(false);
   const totals = totalsByTaskName(entries, now);
   const grand = totals.reduce((sum, t) => sum + t.ms, 0);
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(formatSummary(totalsByTaskName(entries, new Date())));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <Card>
       <CardHeader
         title="Summary"
         description={totals.length ? `${formatDuration(grand)} across ${totals.length} task${totals.length === 1 ? "" : "s"}` : undefined}
-        action={<IconChip tone="info"><SummaryIcon /></IconChip>}
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={copy}
+            disabled={!totals.length}
+            tooltip="Copy each task and its time, in the order you worked on them"
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />} {copied ? "Copied" : "Copy"}
+          </Button>
+        }
       />
       <CardContent>
         {totals.length === 0 ? (
@@ -33,7 +53,7 @@ export function TaskSummary({ entries, now }: { entries: PunchEntryDTO[]; now: D
                       <span className="truncate" title={t.label}>{t.label}</span>
                       {t.running && <Badge variant="highlight">Running</Badge>}
                     </span>
-                    <Tooltip content={`${t.sessions} session${t.sessions === 1 ? "" : "s"} · ${Math.round(share)}% of today's work`}>
+                    <Tooltip content={`${t.sessions} session${t.sessions === 1 ? "" : "s"} · ${Math.round(share)}% of the day's work`}>
                       <span className="shrink-0 font-medium tabular-nums">{formatDuration(t.ms)}</span>
                     </Tooltip>
                   </div>

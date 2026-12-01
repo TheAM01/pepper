@@ -43,6 +43,7 @@ export function toSettingsDTO(doc: SettingsDoc): SettingsDTO {
     hourCycle: doc.hourCycle as HourCycle,
     theme: doc.theme as Theme,
     autoResumeAfterBreak: doc.autoResumeAfterBreak,
+    startDayTask: doc.startDayTask ?? "",
   };
 }
 

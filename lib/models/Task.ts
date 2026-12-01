@@ -4,9 +4,9 @@ import { TASK_BUCKETS, TASK_STATUSES, TASK_TYPES } from "@/types/api";
 
 /**
  * A unit of work. Time spent is recorded separately as TimeEntry documents.
- * `bucket: "today"` tasks belong to one day (`dayId`). Ending the day moves
- * unfinished ones to the To do list (`bucket: "tomorrow"`), which is never
- * emptied automatically — each new day starts with a clean list.
+ * `bucket: "today"` tasks belong to one day (`dayId`) and stay with it when
+ * the day ends. The To do list (`bucket: "tomorrow"`) is only changed by you —
+ * each new day starts with a clean list.
  */
 const TaskSchema = new Schema(
   {

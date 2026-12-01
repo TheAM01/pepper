@@ -5,12 +5,12 @@ import { badRequest, conflict } from "@/lib/http/errors";
 import { BREAK_LABEL, formatPunchclock } from "@/lib/punchclock/format";
 import { parsePunchclockText, type ParsedPunch } from "@/lib/punchclock/parse";
 import { dateKeyToDMY } from "@/lib/time/zones";
-import type { PunchclockDTO, PunchEntryDTO } from "@/types/api";
+import type { DayViewDTO, PunchclockDTO, PunchEntryDTO } from "@/types/api";
 import { closeOpenBreak, closeOpenEntry } from "./active-timers";
 import { getDayByDate, getDayTotals } from "./day.service";
 import { matchProjectByTitle } from "./project.service";
 import { getSettings } from "./settings.service";
-import { findTaskByTitle, pruneImportedOrphans } from "./task.service";
+import { findTaskByTitle, listDayTasks, pruneImportedOrphans } from "./task.service";
 
 /**
  * The punchclock is a read model: TimeEntries (task work) and Breaks of a day,
@@ -49,6 +49,13 @@ export async function getPunchclock(date: string): Promise<PunchclockDTO> {
   const day = await getDayByDate(date);
   const [entries, totals] = await Promise.all([entriesForDay(day.id), getDayTotals(day.id)]);
   return { day, entries, totals };
+}
+
+/** A past (or current) day as it was: its punchclock, totals and tasks. */
+export async function getDayView(date: string): Promise<DayViewDTO> {
+  const day = await getDayByDate(date);
+  const [entries, totals, tasks] = await Promise.all([entriesForDay(day.id), getDayTotals(day.id), listDayTasks(day.id)]);
+  return { day: { ...day, ...totals }, entries, tasks };
 }
 
 export async function exportPunchclock(date: string): Promise<{ filename: string; text: string }> {

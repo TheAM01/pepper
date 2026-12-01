@@ -30,6 +30,7 @@ export const settingsUpdateSchema = z
     hourCycle: z.enum(HOUR_CYCLES),
     theme: z.enum(THEMES),
     autoResumeAfterBreak: z.boolean(),
+    startDayTask: z.string().trim().max(300),
   })
   .partial();
 

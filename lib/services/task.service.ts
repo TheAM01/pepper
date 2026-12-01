@@ -46,14 +46,20 @@ async function getTaskDTO(id: string | Types.ObjectId): Promise<TaskDTO> {
  */
 export async function listTodayTasks(openDay: DayDTO | null): Promise<TaskDTO[]> {
   if (!openDay) return [];
-  const touched = await TimeEntry.distinct("taskId", { dayId: openDay.id, taskId: { $ne: null } });
-  const docs = await Task.find({
-    $or: [
-      { bucket: "today", dayId: openDay.id },
-      { bucket: "today", dayId: null, status: "open" as const },
-      { _id: { $in: touched } },
-    ],
-  })
+  return listDayTasks(openDay.id, { includeUnscheduled: true });
+}
+
+/**
+ * Tasks of one day: those put on it plus any task with a session in its
+ * punchclock. `includeUnscheduled` adds open "today" tasks not yet on a day.
+ */
+export async function listDayTasks(id: string, { includeUnscheduled = false } = {}): Promise<TaskDTO[]> {
+  const dayId = new Types.ObjectId(id);
+  const touched = await TimeEntry.distinct("taskId", { dayId, taskId: { $ne: null } });
+  const onDay = { bucket: "today" as const, dayId };
+  const unscheduled = { bucket: "today" as const, dayId: null, status: "open" as const };
+  const worked = { _id: { $in: touched } };
+  const docs = await Task.find({ $or: includeUnscheduled ? [onDay, unscheduled, worked] : [onDay, worked] })
     .sort({ createdAt: 1 })
     .lean();
   return withTracking(docs);

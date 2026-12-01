@@ -181,6 +181,9 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
             onChange={(v) => set("theme", v)}
           />
         </Field>
+        <Field label="Start-of-day task" hint="Created and started automatically when you start a new day. Leave empty to turn off.">
+          <Input value={form.startDayTask} onChange={(e) => set("startDayTask", e.target.value)} placeholder="Dev Team Scrum" maxLength={300} />
+        </Field>
         <Field label="After a break">
           <Select
             value={form.autoResumeAfterBreak ? "resume" : "idle"}

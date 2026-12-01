@@ -1,3 +1,4 @@
+import { formatDuration } from "@/lib/time/duration";
 import type { PunchEntryDTO } from "@/types/api";
 
 export type TaskTotal = {
@@ -14,11 +15,12 @@ const nameKey = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase
 /**
  * Total time per task name across a day's punchclock. Sessions of tasks
  * sharing a name are summed together; breaks are left out. The running
- * session counts up to `now`. Sorted by most time first.
+ * session counts up to `now`. Ordered by when each task was first worked on.
  */
 export function totalsByTaskName(entries: PunchEntryDTO[], now: Date): TaskTotal[] {
   const totals = new Map<string, TaskTotal>();
-  for (const entry of entries) {
+  const chronological = [...entries].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  for (const entry of chronological) {
     if (entry.kind !== "task") continue;
     const end = entry.endedAt ? new Date(entry.endedAt) : now;
     const ms = Math.max(0, end.getTime() - new Date(entry.startedAt).getTime());
@@ -29,5 +31,10 @@ export function totalsByTaskName(entries: PunchEntryDTO[], now: Date): TaskTotal
     total.running ||= entry.endedAt === null;
     totals.set(key, total);
   }
-  return [...totals.values()].sort((a, b) => b.ms - a.ms);
+  return [...totals.values()];
+}
+
+/** Plain-text summary, one "Task - 1h 05m" line per task, in chronological order. */
+export function formatSummary(totals: TaskTotal[]): string {
+  return totals.map((t) => `${t.label} - ${formatDuration(t.ms)}`).join("\n");
 }

@@ -7,6 +7,7 @@ import type { DayDTO, DaySummaryDTO, DayTotals } from "@/types/api";
 import { toDayDTO } from "./mappers";
 import { getSettings } from "./settings.service";
 import { closeOpenBreak, closeOpenEntry } from "./active-timers";
+import { matchProjectByTitle } from "./project.service";
 import { pruneImportedOrphans } from "./task.service";
 
 export async function getOpenDay(): Promise<DayDTO | null> {
@@ -35,7 +36,8 @@ export async function getDayByDate(date: string): Promise<DayDTO> {
 /**
  * Punches in. Reopens today's day if it was ended by mistake, otherwise
  * creates a new one. The To do list is left alone; tasks added to "today"
- * while off the clock are put on the new day.
+ * while off the clock are put on the new day. A new day also gets the
+ * start-of-day task (e.g. the scrum) with its timer running.
  */
 export async function startDay(): Promise<DayDTO> {
   const existing = await getOpenDay();
@@ -44,6 +46,7 @@ export async function startDay(): Promise<DayDTO> {
   const settings = await getSettings();
   const now = new Date();
   const date = dateKeyIn(now, settings.localTimeZone);
+  const isNew = !(await Day.exists({ date }));
 
   const doc = await Day.findOneAndUpdate(
     { date },
@@ -52,12 +55,23 @@ export async function startDay(): Promise<DayDTO> {
   );
 
   await Task.updateMany({ bucket: "today", status: "open", dayId: null }, { $set: { dayId: doc!._id } });
+  if (isNew && settings.startDayTask) await startDayTask(doc!._id, settings.startDayTask, now);
   return toDayDTO(doc!);
 }
 
+/** Creates (or reuses) the day's start-of-day task and starts its timer. */
+async function startDayTask(dayId: Types.ObjectId, title: string, now: Date) {
+  const task =
+    (await Task.findOne({ title, bucket: "today", dayId })) ??
+    (await Task.create({ title, bucket: "today", dayId, projectId: await matchProjectByTitle(title) }));
+  await closeOpenEntry(now);
+  await closeOpenBreak(now);
+  await TimeEntry.create({ dayId, taskId: task._id, startedAt: now });
+}
+
 /**
- * Punches out: stops any running timer/break and closes the day. Unfinished
- * tasks move to the To do list so the next day starts with a clean slate.
+ * Punches out: stops any running timer/break and closes the day. Its tasks —
+ * finished or not — stay with this day, so the next day starts with a clean slate.
  */
 export async function endDay(): Promise<DayDTO> {
   const day = await requireOpenDay();
@@ -65,7 +79,8 @@ export async function endDay(): Promise<DayDTO> {
   await closeOpenEntry(now);
   await closeOpenBreak(now);
   const doc = await Day.findByIdAndUpdate(day.id, { $set: { endedAt: now } }, { returnDocument: "after", lean: true });
-  await Task.updateMany({ bucket: "today", status: "open" }, { $set: { bucket: "tomorrow", dayId: null } });
+  // Pin unscheduled "today" tasks to this day so the next Start day doesn't pick them up.
+  await Task.updateMany({ bucket: "today", dayId: null }, { $set: { dayId: doc!._id } });
   return toDayDTO(doc!);
 }
 

@@ -33,7 +33,7 @@ function patchCached(entries: EntriesUpdate, date?: string, day?: DayPatch) {
     ...(day?.endedAt && { endedAt: day.endedAt.toISOString() }),
   });
   return mutate(
-    (key) => key === DASHBOARD_KEY || (typeof key === "string" && /^\/api\/punchclocks\/\d{4}-\d{2}-\d{2}$/.test(key)),
+    (key) => key === DASHBOARD_KEY || (typeof key === "string" && /^\/api\/(punchclocks|days)\/\d{4}-\d{2}-\d{2}$/.test(key)),
     (current: unknown) => {
       if (!current || typeof current !== "object") return current;
       if ("openDay" in current) {

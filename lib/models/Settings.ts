@@ -21,6 +21,8 @@ const SettingsSchema = new Schema(
     hourCycle: { type: String, enum: HOUR_CYCLES, default: "24" },
     theme: { type: String, enum: THEMES, default: "system" },
     autoResumeAfterBreak: { type: Boolean, default: true },
+    /** Task created and started automatically on Start day; empty turns it off. */
+    startDayTask: { type: String, default: "Dev Team Scrum", trim: true },
   },
   { timestamps: true },
 );
