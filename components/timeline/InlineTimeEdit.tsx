@@ -44,7 +44,7 @@ export function InlineTimeEdit({ value, timeZone, label, children, onSave, class
     return (
       <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} className={cn("inline-flex items-center gap-1", className)}>
         <TimeField label={label} value={draft} onChange={setDraft} autoFocus />
-        <IconButton label="Save" tooltip="Save (Enter)" type="submit" disabled={pending} className="text-primary">
+        <IconButton label="Save" tooltip="Save (Enter)" type="submit" loading={pending} className="text-primary">
           <CheckIcon />
         </IconButton>
         <IconButton label="Cancel" tooltip="Cancel (Esc)" onClick={() => setEditing(false)}>

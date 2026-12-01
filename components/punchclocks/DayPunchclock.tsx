@@ -19,11 +19,13 @@ import { cn } from "@/lib/client/cn";
 import { formatPunchclock } from "@/lib/punchclock/format";
 import { formatDuration } from "@/lib/time/duration";
 import { dateKeyToDMY, formatDateKey } from "@/lib/time/zones";
-import type { PunchclockDTO, SettingsDTO, TaskOptionDTO } from "@/types/api";
+import type { DaySummaryDTO, PunchclockDTO, SettingsDTO, TaskOptionDTO } from "@/types/api";
 
-type Props = { date: string; settings: SettingsDTO; onDeleted: () => void };
+export const DAYS_KEY = "/api/days";
 
-export function DayPunchclock({ date, settings, onDeleted }: Props) {
+type Props = { date: string; settings: SettingsDTO; onDeleted: () => void; onDeleteFailed: (message: string) => void };
+
+export function DayPunchclock({ date, settings, onDeleted, onDeleteFailed }: Props) {
   const { data, error } = useSWR<PunchclockDTO>(`/api/punchclocks/${date}`, fetcher);
   const timeline = useTimeline();
   const now = useNow();
@@ -38,9 +40,16 @@ export function DayPunchclock({ date, settings, onDeleted }: Props) {
 
   const deleteDay = async () => {
     if (!window.confirm(`Delete ${formatDateKey(date)} and all its entries? Tasks are kept.`)) return;
-    await api.delete(`/api/days/${date}`);
-    await mutate(DASHBOARD_KEY);
+    // Drop it from the list right away; the revalidation below brings it back if deleting fails.
+    await mutate<DaySummaryDTO[]>(DAYS_KEY, (days) => days?.filter((d) => d.date !== date), { revalidate: false });
     onDeleted();
+    try {
+      await api.delete(`/api/days/${date}`);
+    } catch (e) {
+      onDeleteFailed(e instanceof Error ? e.message : "Could not delete the day");
+    } finally {
+      await Promise.all([mutate(DAYS_KEY), mutate(DASHBOARD_KEY)]);
+    }
   };
 
   const copy = async () => {

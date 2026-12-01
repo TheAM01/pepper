@@ -1,6 +1,9 @@
+"use client";
+
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/client/cn";
+import { SpinnerIcon } from "./icons";
 import { MaybeTooltip, type TooltipSide } from "./Tooltip";
 
 export const buttonVariants = cva(
@@ -37,12 +40,55 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
     /** Hover/focus explanation of what the button does. */
     tooltip?: ReactNode;
     tooltipSide?: TooltipSide;
+    /** Shows a spinner and disables the button (e.g. while its form submits). */
+    loading?: boolean;
+    /** May return a promise: the button shows a spinner until it settles. */
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => unknown;
   };
 
-export function Button({ variant, size, className, type = "button", tooltip, tooltipSide, ...props }: ButtonProps) {
+/** Returned promises keep the button busy until they settle. */
+function isPromise(value: unknown): value is Promise<unknown> {
+  return typeof (value as Promise<unknown> | undefined)?.then === "function";
+}
+
+export function Button({
+  variant,
+  size,
+  className,
+  type = "button",
+  tooltip,
+  tooltipSide,
+  loading,
+  onClick,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
+  const [running, setRunning] = useState(false);
+  const busy = Boolean(loading) || running;
+
+  const handleClick = onClick
+    ? (event: MouseEvent<HTMLButtonElement>) => {
+        const result = onClick(event);
+        if (!isPromise(result)) return;
+        setRunning(true);
+        result.finally(() => setRunning(false));
+      }
+    : undefined;
+
   return (
     <MaybeTooltip content={tooltip} side={tooltipSide}>
-      <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+      <button
+        type={type}
+        className={cn(buttonVariants({ variant, size }), busy && "[&>svg:not([data-spinner])]:hidden", className)}
+        disabled={disabled || busy}
+        aria-busy={busy || undefined}
+        onClick={handleClick}
+        {...props}
+      >
+        {busy && <SpinnerIcon data-spinner className="animate-spin" aria-hidden />}
+        {children}
+      </button>
     </MaybeTooltip>
   );
 }

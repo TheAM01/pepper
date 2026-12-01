@@ -11,6 +11,7 @@ import { CheckIcon, ChevronDownIcon, PauseIcon, PlayIcon, PlusIcon, SunriseIcon,
 import type { DashboardActions } from "@/hooks/useDashboard";
 import type { TimelineActions } from "@/hooks/useTimeline";
 import { cn } from "@/lib/client/cn";
+import { isOptimistic, optimisticRowClass } from "@/lib/client/optimistic";
 import { taskTrackedMs } from "@/lib/metrics";
 import { formatClock } from "@/lib/time/duration";
 import { formatTime } from "@/lib/time/zones";
@@ -44,6 +45,7 @@ export function TaskCard(props: Props) {
     <li
       className={cn(
         "group/card rounded-xl border bg-card transition-all",
+        isOptimistic(task.id) && optimisticRowClass,
         running ? "border-primary/50 shadow-elevated ring-3 ring-primary/10" : "border-border hover:border-primary/40 hover:shadow-card",
       )}
     >
@@ -117,7 +119,7 @@ function TaskDetails({ task, projects, settings, now, day, sessions, actions, ti
   };
 
   const remove = () => {
-    if (window.confirm(`Delete “${task.title}”? Its punchclock entries are kept.`)) actions.deleteTask(task.id);
+    if (window.confirm(`Delete “${task.title}”? Its punchclock entries are kept.`)) return actions.deleteTask(task.id);
   };
 
   return (

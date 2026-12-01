@@ -108,7 +108,8 @@ export function ImportDialog({ open, settings, existingDates, onClose, onImporte
           </span>
           <Button
             onClick={submit}
-            disabled={!canImport || pending}
+            loading={pending}
+            disabled={!canImport}
             tooltip={canImport ? `Replace ${formatDateKey(date)} with these entries` : "Paste valid punchclock lines first"}
           >
             {pending ? "Importing…" : `Import ${preview?.entries.length ?? 0} entries`}

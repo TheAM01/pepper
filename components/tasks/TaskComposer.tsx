@@ -45,19 +45,22 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
     const title = draft.title.trim();
     if (!title || pending) return;
     setPending(true);
-    const ok = await onCreate({
-      title,
-      bucket,
-      type: draft.type,
-      projectId: draft.projectId,
-      notes: draft.notes,
-      dueAt: draft.dueMs ? new Date(Date.now() + draft.dueMs) : null,
-    });
-    setPending(false);
-    if (!ok) return;
+    // The task shows up in the list right away, so clear the composer now and
+    // put the draft back only if saving fails.
+    const submitted = draft;
     setDraft(EMPTY);
     setExpanded(false);
     inputRef.current?.focus();
+    const ok = await onCreate({
+      title,
+      bucket,
+      type: submitted.type,
+      projectId: submitted.projectId,
+      notes: submitted.notes,
+      dueAt: submitted.dueMs ? new Date(Date.now() + submitted.dueMs) : null,
+    });
+    setPending(false);
+    if (!ok) setDraft(submitted);
   };
 
   return (
@@ -108,7 +111,7 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <DeadlinePicker selectedMs={draft.dueMs} onPick={(dueMs) => patch({ dueMs })} />
-            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending} tooltip={`Add to ${bucket === "tomorrow" ? "the To do" : "today's"} list (Enter)`}>
+            <Button type="submit" size="sm" loading={pending} disabled={!draft.title.trim()} tooltip={`Add to ${bucket === "tomorrow" ? "the To do" : "today's"} list (Enter)`}>
               Add task
             </Button>
           </div>

@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { CloseIcon, SunriseIcon } from "@/components/ui/icons";
 import type { DashboardActions } from "@/hooks/useDashboard";
+import { cn } from "@/lib/client/cn";
+import { isOptimistic, optimisticRowClass } from "@/lib/client/optimistic";
 import type { ProjectDTO, TaskDTO } from "@/types/api";
 
 type Props = { tasks: TaskDTO[]; projects: ProjectDTO[]; actions: DashboardActions };
@@ -26,7 +28,7 @@ export function TomorrowList({ tasks, projects, actions }: Props) {
             {tasks.map((task) => {
               const project = projects.find((p) => p.id === task.projectId);
               return (
-                <li key={task.id} className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/60">
+                <li key={task.id} aria-busy={isOptimistic(task.id) || undefined} className={cn("group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/60", isOptimistic(task.id) && optimisticRowClass)}>
                   <span className="size-2 shrink-0 rounded-full bg-chart-2" aria-hidden />
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {task.title}

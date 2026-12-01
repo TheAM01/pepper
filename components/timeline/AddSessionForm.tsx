@@ -43,7 +43,9 @@ export function AddSessionForm({ day, settings, fixed, tasks, onSubmit, onCancel
     const startedAt = wallTimeAfter(new Date(new Date(day.startedAt).getTime() - LEAD_MS), start, tz);
     const endedAt = wallTimeAfter(startedAt, end, tz);
     setPending(true);
+    const chosen = taskId ?? pickedTask;
     const ok = await onSubmit({
+      label: kind === "task" ? tasks?.find((t) => t.id === chosen)?.title : undefined,
       kind,
       date: day.date,
       taskId: kind === "task" ? (taskId ?? pickedTask) : undefined,
@@ -89,7 +91,8 @@ export function AddSessionForm({ day, settings, fixed, tasks, onSubmit, onCancel
         <Button
           size="sm"
           type="submit"
-          disabled={pending || (kind === "task" && !taskId && !pickedTask)}
+          loading={pending}
+          disabled={kind === "task" && !taskId && !pickedTask}
           tooltip="Save this session. Anything it overlaps is trimmed to make room."
         >
           {kind === "break" ? "Add break" : "Add session"}

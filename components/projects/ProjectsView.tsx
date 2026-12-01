@@ -11,6 +11,7 @@ import { EditIcon, PlusIcon, ProjectsIcon, TrashIcon } from "@/components/ui/ico
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/states";
 import { api, fetcher } from "@/lib/client/api";
 import { cn } from "@/lib/client/cn";
+import { isOptimistic, optimisticRowClass, tempId } from "@/lib/client/optimistic";
 import type { ProjectDTO } from "@/types/api";
 
 const KEY = "/api/projects";
@@ -20,11 +21,18 @@ export function ProjectsView() {
   const { data: projects, mutate } = useSWR<ProjectDTO[]>(KEY, fetcher);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (action: () => Promise<unknown>) => {
+  const [creating, setCreating] = useState(false);
+
+  /** Applies `update` to the list instantly, then saves; rolls back on error. */
+  const run = async (action: () => Promise<unknown>, update: (list: ProjectDTO[]) => ProjectDTO[]) => {
     setError(null);
     try {
-      await action();
-      await mutate();
+      await mutate(action().then(() => undefined), {
+        optimisticData: (committed, displayed) => update(displayed ?? committed ?? []),
+        populateCache: false,
+        revalidate: true,
+        rollbackOnError: true,
+      });
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -36,9 +44,23 @@ export function ProjectsView() {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const ok = await run(() => api.post(KEY, { code: data.get("code"), name: data.get("name") }));
-    if (ok) form.reset();
+    const code = String(data.get("code") ?? "").trim();
+    const name = String(data.get("name") ?? "").trim();
+    setCreating(true);
+    form.reset();
+    const ok = await run(
+      () => api.post(KEY, { code, name }),
+      (list) => [...list, { id: tempId("project"), code, name, archived: false }],
+    );
+    setCreating(false);
+    if (!ok) {
+      (form.elements.namedItem("code") as HTMLInputElement).value = code;
+      (form.elements.namedItem("name") as HTMLInputElement).value = name;
+    }
   };
+
+  const patchList = (id: string, patch: Partial<ProjectDTO>) => (list: ProjectDTO[]) =>
+    list.map((p) => (p.id === id ? { ...p, ...patch } : p));
 
   return (
     <div className="flex min-h-full flex-col">
@@ -53,7 +75,7 @@ export function ProjectsView() {
             <form onSubmit={create} className="flex flex-wrap gap-2">
               <Input name="code" placeholder="Code" required maxLength={12} className="w-28 font-mono uppercase" />
               <Input name="name" placeholder="Name" required maxLength={80} className="min-w-48 flex-1" />
-              <Button type="submit" tooltip="Create the project">
+              <Button type="submit" loading={creating} tooltip="Create the project">
                 <PlusIcon /> Add
               </Button>
             </form>
@@ -75,10 +97,13 @@ export function ProjectsView() {
                   key={project.id}
                   project={project}
                   dot={DOTS[i % DOTS.length]}
-                  onSave={(patch) => run(() => api.patch(`${KEY}/${project.id}`, patch))}
+                  onSave={(patch) => run(() => api.patch(`${KEY}/${project.id}`, patch), patchList(project.id, patch))}
                   onDelete={() =>
                     window.confirm(`Delete ${project.code}? Tasks keep their history but lose the tag.`) &&
-                    run(() => api.delete(`${KEY}/${project.id}`))
+                    run(
+                      () => api.delete(`${KEY}/${project.id}`),
+                      (list) => list.filter((p) => p.id !== project.id),
+                    )
                   }
                 />
               ))}
@@ -94,7 +119,7 @@ type RowProps = {
   project: ProjectDTO;
   dot: string;
   onSave: (patch: Partial<Pick<ProjectDTO, "code" | "name" | "archived">>) => Promise<boolean>;
-  onDelete: () => void;
+  onDelete: () => unknown;
 };
 
 function ProjectRow({ project, dot, onSave, onDelete }: RowProps) {
@@ -108,13 +133,28 @@ function ProjectRow({ project, dot, onSave, onDelete }: RowProps) {
         <Input value={code} onChange={(e) => setCode(e.target.value)} className="h-8 w-28 font-mono" aria-label="Code" autoFocus />
         <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-48 flex-1" aria-label="Name" />
         <Button size="sm" variant="ghost" onClick={() => setEditing(false)} tooltip="Discard changes">Cancel</Button>
-        <Button size="sm" onClick={async () => (await onSave({ code, name })) && setEditing(false)} tooltip="Save code and name">Save</Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            setEditing(false);
+            return onSave({ code: code.trim(), name: name.trim() });
+          }}
+          tooltip="Save code and name"
+        >
+          Save
+        </Button>
       </li>
     );
   }
 
   return (
-    <li className={cn("group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/40", project.archived && "opacity-60")}>
+    <li
+      className={cn(
+        "group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/40",
+        project.archived && "opacity-60",
+        isOptimistic(project.id) && optimisticRowClass,
+      )}
+    >
       <span className={cn("size-2.5 shrink-0 rounded-full", dot)} aria-hidden />
       <span className="w-16 shrink-0 font-mono text-sm font-medium">{project.code}</span>
       <span className="min-w-0 flex-1 truncate text-sm">{project.name}</span>

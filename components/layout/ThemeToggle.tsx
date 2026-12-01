@@ -26,8 +26,12 @@ export function ThemeToggle({ rail }: { rail: boolean }) {
   const cycle = async () => {
     const next = NEXT[theme];
     applyTheme(next);
-    const saved = await api.patch<SettingsDTO>(SETTINGS_KEY, { theme: next });
-    await mutate(SETTINGS_KEY, saved, false);
+    // Flip the label/icon at once; roll back if saving fails.
+    await mutate<SettingsDTO>(
+      SETTINGS_KEY,
+      api.patch<SettingsDTO>(SETTINGS_KEY, { theme: next }),
+      { optimisticData: (current) => ({ ...current!, theme: next }), rollbackOnError: true, revalidate: false },
+    ).catch(() => applyTheme(theme));
   };
 
   return (

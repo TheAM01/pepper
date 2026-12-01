@@ -6,6 +6,7 @@ import { fieldClass } from "@/components/ui/fields";
 import { EditIcon, TrashIcon } from "@/components/ui/icons";
 import type { EntryPatch } from "@/hooks/useTimeline";
 import { cn } from "@/lib/client/cn";
+import { isOptimistic, optimisticRowClass } from "@/lib/client/optimistic";
 import { formatDuration } from "@/lib/time/duration";
 import { formatHHmm, nearestWallTime } from "@/lib/time/zones";
 import type { PunchEntryDTO, SettingsDTO } from "@/types/api";
@@ -39,15 +40,17 @@ export function SessionRow({ entry, settings, now, showLabel, onSave, onDelete }
         settings={settings}
         showLabel={showLabel}
         onCancel={() => setEditing(false)}
-        onSave={async (patch) => {
-          if (await onSave(patch)) setEditing(false);
+        onSave={(patch) => {
+          // The row shows the new times at once; a failed save rolls back and shows a toast.
+          setEditing(false);
+          return onSave(patch);
         }}
       />
     );
   }
 
   return (
-    <li className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted/60">
+    <li className={cn("group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted/60", isOptimistic(entry.id) && optimisticRowClass)}>
       <span
         className={cn("size-2 shrink-0 rounded-full", isBreak ? "bg-chart-3" : "bg-chart-1", running && "animate-pulse")}
         aria-hidden

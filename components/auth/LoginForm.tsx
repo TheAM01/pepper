@@ -43,7 +43,7 @@ export function LoginForm() {
         <Input className="h-10" name="password" type="password" autoComplete="current-password" required />
       </Field>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <Button type="submit" size="lg" disabled={pending} className="mt-2 w-full">
+      <Button type="submit" size="lg" loading={pending} className="mt-2 w-full">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>

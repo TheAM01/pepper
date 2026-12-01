@@ -198,7 +198,7 @@ export function SettingsForm({ initial }: { initial: SettingsDTO }) {
           {status.kind === "error" && status.message}
           {status.kind === "idle" && dirty && "Unsaved changes"}
         </span>
-        <Button onClick={save} disabled={!dirty || status.kind === "saving"} tooltip={dirty ? "Save all changes" : "No changes to save"}>
+        <Button onClick={save} loading={status.kind === "saving"} disabled={!dirty} tooltip={dirty ? "Save all changes" : "No changes to save"}>
           {status.kind === "saving" ? "Saving…" : "Save settings"}
         </Button>
       </div>

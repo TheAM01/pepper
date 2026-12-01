@@ -72,7 +72,7 @@ export function BreakOverlay({ data, now, timeline, onBack }: Props) {
         variant="highlight"
         size="lg"
         onClick={back}
-        disabled={pending}
+        loading={pending}
         autoFocus
         className="h-12 min-w-48 text-base"
         tooltip={resumeTask ? `End the break and resume “${resumeTask.title}”` : "End the break"}

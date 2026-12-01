@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { CalendarIcon, UploadIcon } from "@/components/ui/icons";
 import { EmptyState, Loading } from "@/components/ui/states";
+import { Toast } from "@/components/ui/Toast";
 import { useSettings } from "@/hooks/useSettings";
 import { fetcher } from "@/lib/client/api";
 import type { DaySummaryDTO } from "@/types/api";
@@ -23,6 +24,7 @@ export function PunchclocksView() {
   const { data: days, mutate } = useSWR<DaySummaryDTO[]>("/api/days", fetcher);
   const { data: settings } = useSettings();
   const [importing, setImporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const selected = searchParams.get("date") ?? days?.[0]?.date ?? null;
   const select = (date: string | null) => router.replace(date ? `${pathname}?date=${date}` : pathname, { scroll: false });
@@ -63,16 +65,15 @@ export function PunchclocksView() {
                 key={selected}
                 date={selected}
                 settings={settings}
-                onDeleted={async () => {
-                  await mutate();
-                  select(null);
-                }}
+                onDeleted={() => select(null)}
+                onDeleteFailed={setError}
               />
             )}
           </div>
         )}
       </PageBody>
 
+      {error && <Toast message={error} onDismiss={() => setError(null)} />}
       {settings && (
         <ImportDialog
           open={importing}

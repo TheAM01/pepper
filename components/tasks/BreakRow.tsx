@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/Button";
 import { BreakIcon, EditIcon, TrashIcon } from "@/components/ui/icons";
 import type { TimelineActions } from "@/hooks/useTimeline";
 import { cn } from "@/lib/client/cn";
+import { isOptimistic, optimisticRowClass } from "@/lib/client/optimistic";
 import { formatClock } from "@/lib/time/duration";
 import { formatHHmm } from "@/lib/time/zones";
 import type { PunchEntryDTO, SettingsDTO } from "@/types/api";
@@ -32,13 +33,14 @@ export function BreakRow({ entry, settings, now, timeline }: Props) {
             entry={entry}
             settings={settings}
             onCancel={() => setEditing(false)}
-            onSave={async (patch) => {
-              if (await timeline.updateEntry("break", entry.id, patch)) setEditing(false);
+            onSave={(patch) => {
+              setEditing(false);
+              return timeline.updateEntry("break", entry.id, patch);
             }}
           />
         </div>
       ) : (
-        <div className="group flex items-center gap-3 px-4 py-2.5">
+        <div className={cn("group flex items-center gap-3 px-4 py-2.5", isOptimistic(entry.id) && optimisticRowClass)}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-highlight text-highlight-foreground [&_svg]:size-4">
             <BreakIcon />
           </span>
