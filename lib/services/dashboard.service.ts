@@ -20,13 +20,13 @@ export async function getDashboard(): Promise<DashboardDTO> {
     getNote(),
   ]);
 
-  const referenceDay = openDay ?? lastDay;
+  // Today's view only shows the open day: once it ends, the slate is clean.
   const [tasks, tomorrow, totals, lastTotals, entries] = await Promise.all([
-    listTodayTasks(referenceDay),
+    listTodayTasks(openDay),
     listTomorrowTasks(),
     openDay ? getDayTotals(openDay.id) : Promise.resolve({ workMs: 0, breakMs: 0 }),
     lastDay && !openDay ? getDayTotals(lastDay.id) : Promise.resolve(null),
-    referenceDay ? entriesForDay(referenceDay.id) : Promise.resolve([]),
+    openDay ? entriesForDay(openDay.id) : Promise.resolve([]),
   ]);
 
   return {

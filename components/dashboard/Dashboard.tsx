@@ -78,7 +78,7 @@ export function Dashboard() {
 function DayActions({ data, actions }: { data: DashboardDTO; actions: DashboardActions }) {
   if (!data.openDay) {
     return (
-      <Button onClick={actions.startDay} tooltip="Punch in: starts the day clock and moves tomorrow's tasks into today" tooltipSide="bottom">
+      <Button onClick={actions.startDay} tooltip="Punch in: starts the day clock with a fresh task list" tooltipSide="bottom">
         <PlayIcon /> <span className="hidden sm:inline">Start day</span>
       </Button>
     );
@@ -95,7 +95,7 @@ function DayActions({ data, actions }: { data: DashboardDTO; actions: DashboardA
       >
         <BreakIcon /> <span className="hidden sm:inline">Take a break</span>
       </Button>
-      <Button variant="outline" onClick={endDay} aria-label="End day" tooltip="Punch out: stops any running timer and closes the day" tooltipSide="bottom">
+      <Button variant="outline" onClick={endDay} aria-label="End day" tooltip="Punch out: stops any running timer, closes the day and moves unfinished tasks to To do" tooltipSide="bottom">
         <StopIcon /> <span className="hidden lg:inline">End day</span>
       </Button>
     </div>

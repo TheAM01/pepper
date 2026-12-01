@@ -92,7 +92,7 @@ export async function importPunchclock(date: string, text: string): Promise<{ im
   // Tasks a previous import of this day created are gone with their entries.
   await pruneImportedOrphans();
 
-  const taskIds = await resolveImportedTasks(entries, running ? last : null);
+  const taskIds = await resolveImportedTasks(entries, running ? last : null, day._id);
 
   const runningTaskBeforeBreak =
     running && last.kind === "break" ? entries.filter((e) => e.kind === "task").at(-1) : undefined;
@@ -119,10 +119,7 @@ export async function importPunchclock(date: string, text: string): Promise<{ im
   return { imported: entries.length, running };
 }
 
-/**
- * Creates or updates the imported day. `endedAt: null` keeps/makes it open;
- * opening a day that wasn't open promotes "tomorrow" tasks, like Start day.
- */
+/** Creates or updates the imported day. `endedAt: null` keeps/makes it open. */
 async function upsertImportedDay(date: string, startedAt: Date, endedAt: Date | null) {
   const existing = await Day.findOne({ date });
   const wasOpen = existing ? existing.endedAt === null : false;
@@ -133,14 +130,15 @@ async function upsertImportedDay(date: string, startedAt: Date, endedAt: Date | 
   day.endedAt = endedAt === null || wasOpen ? null : endedAt;
   await day.save();
 
+  // Opening a day via import mirrors Start day: off-the-clock "today" tasks join it.
   if (day.endedAt === null && !wasOpen) {
-    await Task.updateMany({ bucket: "tomorrow" }, { $set: { bucket: "today" } });
+    await Task.updateMany({ bucket: "today", status: "open", dayId: null }, { $set: { dayId: day._id } });
   }
   return day;
 }
 
 /** Maps each task label to a Task id, creating missing tasks. The running task stays open. */
-async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: ParsedPunch | null) {
+async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: ParsedPunch | null, dayId: Types.ObjectId) {
   const runningLabel = runningEntry?.kind === "task" ? runningEntry.label : null;
   const taskIds = new Map<string, Types.ObjectId>();
 
@@ -152,7 +150,7 @@ async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: Parsed
     if (found) {
       taskIds.set(entry.label, found._id);
       if (isRunning) {
-        await Task.updateOne({ _id: found._id }, { $set: { status: "open", bucket: "today", completedAt: null } });
+        await Task.updateOne({ _id: found._id }, { $set: { status: "open", bucket: "today", dayId, completedAt: null } });
       }
       continue;
     }
@@ -162,6 +160,7 @@ async function resolveImportedTasks(entries: ParsedPunch[], runningEntry: Parsed
       title: entry.label,
       status: isRunning ? "open" : "done",
       origin: "import",
+      dayId,
       completedAt: isRunning ? null : lastOfTask.endedAt,
       projectId: await matchProjectByTitle(entry.label),
     });

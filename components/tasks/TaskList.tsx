@@ -21,14 +21,14 @@ type Props = { data: DashboardDTO; now: Date | null; actions: DashboardActions; 
 export function TaskList({ data, now, actions, timeline }: Props) {
   const dayOpen = Boolean(data.openDay);
   const openCount = data.tasks.filter((t) => t.status === "open").length;
-  const day = data.openDay ?? data.lastDay;
+  const day = data.openDay;
   const items = chronologicalItems(data.tasks, data.entries);
 
   return (
     <Card>
       <CardHeader
         title="Tasks"
-        description={dayOpen ? "In the order you worked on them. Press play to track time." : "Start your day to track time."}
+        description={dayOpen ? "In the order you worked on them. Press play to track time." : "Start your day to begin a fresh list."}
         action={
           <>
             <BreakSummary breaks={data.entries.filter((e) => e.kind === "break")} optimalMinutes={data.settings.optimalBreakMinutes} now={now} />

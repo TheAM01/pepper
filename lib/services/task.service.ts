@@ -1,6 +1,6 @@
 import "server-only";
 import { Types } from "mongoose";
-import { Task, TimeEntry } from "@/lib/models";
+import { Day, Task, TimeEntry } from "@/lib/models";
 import { notFound } from "@/lib/http/errors";
 import type { TaskCreate, TaskUpdate } from "@/lib/validation/schemas";
 import type { DayDTO, TaskDTO, TaskOptionDTO } from "@/types/api";
@@ -40,20 +40,29 @@ async function getTaskDTO(id: string | Types.ObjectId): Promise<TaskDTO> {
 }
 
 /**
- * Today's list: every open task, plus tasks completed since `referenceDay`
- * started (so finished work stays visible until the next day begins).
+ * Today's list — only while a day is open, so ending the day leaves a clean
+ * slate. Holds the tasks put on this day, unscheduled open "today" tasks, and
+ * any task that has a session in this day's punchclock.
  */
-export async function listTodayTasks(referenceDay: DayDTO | null): Promise<TaskDTO[]> {
-  const completedFilter = referenceDay
-    ? [{ status: "done" as const, completedAt: { $gte: new Date(referenceDay.startedAt) } }]
-    : [];
+export async function listTodayTasks(openDay: DayDTO | null): Promise<TaskDTO[]> {
+  if (!openDay) return [];
+  const touched = await TimeEntry.distinct("taskId", { dayId: openDay.id, taskId: { $ne: null } });
   const docs = await Task.find({
-    bucket: "today",
-    $or: [{ status: "open" as const }, ...completedFilter],
+    $or: [
+      { bucket: "today", dayId: openDay.id },
+      { bucket: "today", dayId: null, status: "open" as const },
+      { _id: { $in: touched } },
+    ],
   })
     .sort({ createdAt: 1 })
     .lean();
   return withTracking(docs);
+}
+
+/** The open day's id, which new and moved "today" tasks are put on. */
+async function openDayId(): Promise<Types.ObjectId | null> {
+  const day = await Day.findOne({ endedAt: null }).sort({ startedAt: -1 }).select({ _id: 1 }).lean();
+  return day?._id ?? null;
 }
 
 export async function listTomorrowTasks(): Promise<TaskDTO[]> {
@@ -80,6 +89,7 @@ export async function createTask(input: TaskCreate): Promise<TaskDTO> {
     type: input.type ?? "task",
     projectId: input.projectId ?? null,
     bucket: input.bucket ?? "today",
+    dayId: (input.bucket ?? "today") === "today" ? await openDayId() : null,
     dueAt: input.dueAt ?? null,
   });
   return getTaskDTO(doc._id);
@@ -96,6 +106,7 @@ export async function updateTask(id: string, patch: TaskUpdate): Promise<TaskDTO
   if (patch.bucket === "tomorrow") await stopIfRunning(task._id);
 
   task.set(patch);
+  if (patch.bucket) task.dayId = patch.bucket === "today" ? await openDayId() : null;
   // Editing an imported task adopts it: it's no longer pruned with its import.
   task.origin = "manual";
   await task.save();

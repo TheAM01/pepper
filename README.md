@@ -42,8 +42,8 @@ types/api.ts            DTOs shared between server and client
 ### Domain rules
 
 - **Day** — opened by *Start day*, closed by *End day*. Keyed by the **local date at start**
-  (a shift crossing midnight stays on one day). Starting a day moves "tomorrow" tasks into today.
-- **Task** — `bucket: today | tomorrow`, `status: open | done`. Open tasks carry over automatically.
+  (a shift crossing midnight stays on one day). Ending a day moves unfinished tasks to To do; the next day starts with a clean list.
+- **Task** — `bucket: today | tomorrow` (shown as To do), `dayId` (the day a today task is on), `status: open | done`. To do is never emptied automatically; move tasks into today yourself.
 - **TimeEntry / Break** — one punchclock line each. At most one is running at a time
   (starting a task pauses the other; a break pauses the task and *Back* resumes it if enabled).
 - **Punchclock** — TimeEntries + Breaks of a day, merged chronologically. Export format:

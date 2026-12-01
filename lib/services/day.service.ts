@@ -34,7 +34,8 @@ export async function getDayByDate(date: string): Promise<DayDTO> {
 
 /**
  * Punches in. Reopens today's day if it was ended by mistake, otherwise
- * creates a new one. Tasks parked for "tomorrow" move into today's list.
+ * creates a new one. The To do list is left alone; tasks added to "today"
+ * while off the clock are put on the new day.
  */
 export async function startDay(): Promise<DayDTO> {
   const existing = await getOpenDay();
@@ -50,17 +51,21 @@ export async function startDay(): Promise<DayDTO> {
     { upsert: true, returnDocument: "after", lean: true },
   );
 
-  await Task.updateMany({ bucket: "tomorrow" }, { $set: { bucket: "today" } });
+  await Task.updateMany({ bucket: "today", status: "open", dayId: null }, { $set: { dayId: doc!._id } });
   return toDayDTO(doc!);
 }
 
-/** Punches out: stops any running timer/break and closes the day. */
+/**
+ * Punches out: stops any running timer/break and closes the day. Unfinished
+ * tasks move to the To do list so the next day starts with a clean slate.
+ */
 export async function endDay(): Promise<DayDTO> {
   const day = await requireOpenDay();
   const now = new Date();
   await closeOpenEntry(now);
   await closeOpenBreak(now);
   const doc = await Day.findByIdAndUpdate(day.id, { $set: { endedAt: now } }, { returnDocument: "after", lean: true });
+  await Task.updateMany({ bucket: "today", status: "open" }, { $set: { bucket: "tomorrow", dayId: null } });
   return toDayDTO(doc!);
 }
 

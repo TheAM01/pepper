@@ -11,14 +11,14 @@ import type { ProjectDTO, TaskDTO } from "@/types/api";
 
 type Props = { tasks: TaskDTO[]; projects: ProjectDTO[]; actions: DashboardActions };
 
-/** Todo for the next day. Moves into today's list when the next day starts. */
+/** The To do list. Tasks stay here until you move them into today yourself. */
 export function TomorrowList({ tasks, projects, actions }: Props) {
   return (
     <Card>
       <CardHeader
-        title="Tomorrow"
-        description="Moves into today when you start your next day."
-        action={<Tooltip content={`${tasks.length} planned for tomorrow`}><Badge variant="primary"><SunriseIcon /> {tasks.length}</Badge></Tooltip>}
+        title="To do"
+        description="Stays here until you move a task into today."
+        action={<Tooltip content={`${tasks.length} in To do`}><Badge variant="primary"><SunriseIcon /> {tasks.length}</Badge></Tooltip>}
       />
       <CardContent className="space-y-3">
         {tasks.length > 0 && (
@@ -43,7 +43,7 @@ export function TomorrowList({ tasks, projects, actions }: Props) {
             })}
           </ul>
         )}
-        <TaskComposer projects={projects} bucket="tomorrow" placeholder="Add for tomorrow…" onCreate={actions.createTask} />
+        <TaskComposer projects={projects} bucket="tomorrow" placeholder="Add to To do…" onCreate={actions.createTask} />
       </CardContent>
     </Card>
   );

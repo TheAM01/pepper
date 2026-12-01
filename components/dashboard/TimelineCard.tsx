@@ -17,14 +17,14 @@ type Props = { data: DashboardDTO; now: Date; timeline: TimelineActions };
 /** The day's punchclock with inline edits and "add a missed session / break". */
 export function TimelineCard({ data, now, timeline }: Props) {
   const [adding, setAdding] = useState(false);
-  const day = data.openDay ?? data.lastDay;
+  const day = data.openDay;
   const { data: tasks } = useSWR<TaskOptionDTO[]>(adding ? "/api/tasks" : null, fetcher);
   if (!day) return null;
 
   return (
     <Card>
       <CardHeader
-        title={data.openDay ? "Today's punchclock" : "Last day's punchclock"}
+        title="Today's punchclock"
         description="Fix a late start or a forgotten timer — overlapping sessions are trimmed."
         action={
           <Button size="sm" variant="outline" onClick={() => setAdding(true)} disabled={adding} tooltip="Add a task session or break you forgot to track">

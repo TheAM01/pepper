@@ -108,7 +108,7 @@ export function TaskComposer({ projects, bucket = "today", placeholder = "Add a 
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <DeadlinePicker selectedMs={draft.dueMs} onPick={(dueMs) => patch({ dueMs })} />
-            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending} tooltip={`Add to ${bucket === "tomorrow" ? "tomorrow's" : "today's"} list (Enter)`}>
+            <Button type="submit" size="sm" disabled={!draft.title.trim() || pending} tooltip={`Add to ${bucket === "tomorrow" ? "the To do" : "today's"} list (Enter)`}>
               Add task
             </Button>
           </div>

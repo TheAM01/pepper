@@ -1,4 +1,5 @@
 import "server-only";
+import { Types } from "mongoose";
 import { Break, Task, TimeEntry } from "@/lib/models";
 import { notFound } from "@/lib/http/errors";
 import type { BreakDTO } from "@/types/api";
@@ -27,13 +28,12 @@ export async function startTask(taskId: string): Promise<void> {
   await closeOpenEntry(now);
   await TimeEntry.create({ dayId: day.id, taskId: task._id, startedAt: now });
 
-  // Working on a task implies it belongs to today and is not done.
-  if (task.bucket !== "today" || task.status !== "open") {
-    task.bucket = "today";
-    task.status = "open";
-    task.completedAt = null;
-    await task.save();
-  }
+  // Working on a task puts it on today's list and reopens it.
+  task.bucket = "today";
+  task.dayId = new Types.ObjectId(day.id);
+  task.status = "open";
+  task.completedAt = null;
+  await task.save();
 }
 
 export async function pauseTask(): Promise<void> {

@@ -170,7 +170,7 @@ function TaskDetails({ task, projects, settings, now, day, sessions, actions, ti
           size="sm"
           variant={done ? "outline" : "default"}
           onClick={() => actions.updateTask(task.id, { status: done ? "open" : "done" })}
-          tooltip={done ? "Mark as not done so you can keep working on it" : "Complete the task; it stays visible until your next day starts"}
+          tooltip={done ? "Mark as not done so you can keep working on it" : "Complete the task; it stays in today's list until you end the day"}
         >
           <CheckIcon /> {done ? "Reopen" : "Mark done"}
         </Button>
@@ -179,9 +179,9 @@ function TaskDetails({ task, projects, settings, now, day, sessions, actions, ti
             size="sm"
             variant="outline"
             onClick={() => actions.updateTask(task.id, { bucket: "tomorrow" })}
-            tooltip="Park it in Tomorrow; it comes back when you start your next day"
+            tooltip="Take it off today's list and keep it in To do"
           >
-            <SunriseIcon /> Move to tomorrow
+            <SunriseIcon /> Move to To do
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={remove} tooltip="Delete the task. Its punchclock entries are kept." className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive">
