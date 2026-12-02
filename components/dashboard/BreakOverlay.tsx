@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useSidebar } from "@/components/layout/SidebarContext";
 import { InlineTimeEdit } from "@/components/timeline/InlineTimeEdit";
 import { Button } from "@/components/ui/Button";
 import { ArrowRightIcon, BreakIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/client/cn";
 import type { TimelineActions } from "@/hooks/useTimeline";
 import { computeDayMetrics } from "@/lib/metrics";
 import { formatClock, formatDuration } from "@/lib/time/duration";
@@ -12,9 +15,14 @@ import { ZonedTime } from "./ZonedTime";
 
 type Props = { data: DashboardDTO; now: Date | null; timeline: TimelineActions; onBack: () => Promise<boolean> };
 
-/** Full-screen break timer on the brand ink panel. Only "Back" dismisses it. */
+/**
+ * Break timer covering everything but the sidebar, edge to edge. Portalled to
+ * <body> so no animated/blurred ancestor can turn `fixed` into a boxed overlay.
+ * Only "Back" dismisses it.
+ */
 export function BreakOverlay({ data, now, timeline, onBack }: Props) {
   const [pending, setPending] = useState(false);
+  const { collapsed } = useSidebar();
   const breakItem = data.activeBreak!;
   const started = new Date(breakItem.startedAt);
   const elapsed = now ? now.getTime() - started.getTime() : 0;
@@ -35,12 +43,15 @@ export function BreakOverlay({ data, now, timeline, onBack }: Props) {
     if (!(await onBack())) setPending(false);
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="On break"
-      className="fixed inset-0 z-[55] flex animate-fade-in flex-col items-center justify-center gap-8 bg-sidebar px-4 text-sidebar-accent-foreground"
+      className={cn(
+        "fixed inset-y-0 right-0 left-0 z-[55] m-0 flex animate-fade-in flex-col items-center justify-center gap-8 bg-sidebar px-4 text-sidebar-accent-foreground transition-[left] duration-300",
+        collapsed ? "md:left-[72px]" : "md:left-64",
+      )}
     >
       <span className="flex items-center gap-2 rounded-full bg-highlight px-3 py-1 text-xs font-semibold uppercase tracking-wider text-highlight-foreground">
         <BreakIcon className="size-3.5" /> On break
@@ -81,6 +92,7 @@ export function BreakOverlay({ data, now, timeline, onBack }: Props) {
       </Button>
       {resumeTask && <p className="text-sm text-sidebar-foreground/70">Resumes “{resumeTask.title}”</p>}
       {timeline.error && <p className="text-sm text-destructive">{timeline.error}</p>}
-    </div>
+    </div>,
+    document.body,
   );
 }
